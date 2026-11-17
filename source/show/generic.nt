@@ -50,10 +50,10 @@ import {
     Int64,
     Int8,
     Noema,
-    Null,
     Pointer,
     Rune,
     Vector,
+    Void,
     Wrapper,
     constructor,
     field,
@@ -286,8 +286,8 @@ define-meta to-doc<a>(x: '&a, enable-ansi: 'bool) -> 'doc {
     quote {atom(show-float32(magic cast(&a, float32, unquote {x})))}
   | Float64 =>
     quote {atom(show-float64(magic cast(&a, float64, unquote {x})))}
-  | Null =>
-    quote {atom-N("null")}
+  | Void =>
+    quote {atom-N("void")}
   | Rune =>
     quote {
       _literal-doc(

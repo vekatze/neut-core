@@ -14,7 +14,7 @@ foreign {
 }
 
 nominal {
-  resource c-string,
+  resource-actual c-string,
 }
 
 define _length-c-string(s: pointer) -> int {
@@ -22,7 +22,7 @@ define _length-c-string(s: pointer) -> int {
 }
 
 // null-terminated string
-resource c-string {
+resource-actual c-string {
   (ptr: pointer, _: int) => {
     free(ptr)
   },

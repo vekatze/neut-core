@@ -31,7 +31,7 @@ inline _initialize-header(base-pointer: pointer, len: int) -> pointer {
   content-pointer
 }
 
-resource binary {
+resource-actual binary {
   (x: pointer, _: int) => {
     free(x)
   },

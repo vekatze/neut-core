@@ -43,15 +43,20 @@ inline _get-finished-flag-ptr(addr: pointer) -> pointer {
 
 nominal {
   define _await-and-write-result(addr: pointer) -> unit,
-  alias-opaque thread(_: type),
+  resource _thread-inner,
+  data thread(_: type),
   define join<a>(e: thread(a)) -> a,
+}
+
+data thread(_: type) {
+| _Thread(_thread-inner)
 }
 
 resource _thread-inner {
   (addr: pointer, _: int) => {
     let u = this::word::size;
     unpack-type elem-type = cast<int, type>(load-int(shift(addr, u)));
-    let pr: thread(elem-type) = cast<pointer, thread(elem-type)>(addr);
+    let pr: thread(elem-type) = _Thread(cast<pointer, _thread-inner>(addr));
     let _: elem-type = join<elem-type>(pr);
     Unit
   },
@@ -72,12 +77,6 @@ resource _thread-inner {
     new-addr
   },
   -1,
-}
-
-// `thread` must be defined by `alias-opaque` (and not by `data`) so that
-// `thread(a)` is considered to be possibly noetic
-alias-opaque thread(_: type) {
-  _thread-inner
 }
 
 define join<a>(e: thread(a)) -> a {
@@ -140,5 +139,5 @@ define spawn<a>(f: () -> a) -> thread(a) {
   store-int(0, shift(ptr, u2));
   let _ = thread-mutex-init(_get-mutex-ptr(ptr));
   store-int8(0, _get-finished-flag-ptr(ptr));
-  cast<pointer, thread(a)>(ptr)
+  _Thread(cast<pointer, _thread-inner>(ptr))
 }

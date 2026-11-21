@@ -30,7 +30,7 @@ inline _get-clone<a>(x: &a) -> a {
 }
 
 nominal {
-  resource _channel,
+  resource-actual _channel,
 }
 
 data channel(_: type) {
@@ -50,7 +50,7 @@ define _new<a>(q: queue(a)) -> channel(a) {
 }
 
 // (queue, thread-mutex, thread-cond)
-resource _channel {
+resource-actual _channel {
   (ch: pointer, _: int) => {
     let u = this::word::size;
     let mutex-size = from-c-size(THREAD_MUTEX_SIZE);

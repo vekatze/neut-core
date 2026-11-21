@@ -18,7 +18,7 @@ import {
 }
 
 nominal {
-  resource _cell,
+  resource-actual _cell,
 }
 
 inline _new<a>(val: a) -> _cell {
@@ -32,7 +32,7 @@ inline _new<a>(val: a) -> _cell {
 }
 
 // (content, thread-mutex, type)
-resource _cell {
+resource-actual _cell {
   (ch: pointer, _: int) => {
     let u = this::word::size;
     let mutex-size = from-c-size(THREAD_MUTEX_SIZE);

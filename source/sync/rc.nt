@@ -18,8 +18,8 @@ import {
 nominal {
   resource _rc-inner,
   resource _weak-inner,
-  alias-opaque rc(_: type),
-  alias-opaque weak(_: type),
+  data rc(_: type),
+  data weak(_: type),
 }
 
 inline _header-size() -> int {
@@ -92,12 +92,12 @@ resource _weak-inner {
   -1,
 }
 
-alias-opaque rc(_: type) {
-  _rc-inner
+data rc(_: type) {
+| _Rc(_rc-inner)
 }
 
-alias-opaque weak(_: type) {
-  _weak-inner
+data weak(_: type) {
+| _Weak(_weak-inner)
 }
 
 define new<a>(value: a) -> rc(a) {
@@ -106,7 +106,7 @@ define new<a>(value: a) -> rc(a) {
   store-int(1, _weak-ptr(ptr));
   store-int(cast<type, int>(pack-type {a}), _type-ptr(ptr));
   store-int(cast<a, int>(value), _value-ptr(ptr));
-  cast<pointer, rc(a)>(ptr)
+  _Rc(cast<pointer, _rc-inner>(ptr))
 }
 
 inline borrow<a>(x: &rc(a)) -> &a {
@@ -117,7 +117,7 @@ inline borrow<a>(x: &rc(a)) -> &a {
 define downgrade<a>(x: &rc(a)) -> ^weak(a) {
   let ptr = cast<&rc(a), pointer>(x);
   _increment-weak(ptr);
-  cast<weak(a), ^weak(a)>(cast<pointer, weak(a)>(ptr))
+  cast<weak(a), ^weak(a)>(_Weak(cast<pointer, _weak-inner>(ptr)))
 }
 
 define upgrade<a>(x: &weak(a)) -> ^?rc(a) {
@@ -126,6 +126,6 @@ define upgrade<a>(x: &weak(a)) -> ^?rc(a) {
   if eq-int(old-count, 0) {
     cast<?rc(a), ^?rc(a)>(none)
   } else {
-    cast<?rc(a), ^?rc(a)>(Right(cast<pointer, rc(a)>(ptr)))
+    cast<?rc(a), ^?rc(a)>(Right(_Rc(cast<pointer, _rc-inner>(ptr))))
   }
 }

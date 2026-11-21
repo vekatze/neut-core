@@ -25,7 +25,7 @@ import {
 }
 
 nominal {
-  resource _mvar,
+  resource-actual _mvar,
 }
 
 data mvar(_: type) {
@@ -72,7 +72,7 @@ define _new<a>() -> mvar(a) {
 }
 
 // (flag, type, value, mutex, readable-cond, writable-cond)
-resource _mvar {
+resource-actual _mvar {
   (ptr: pointer, _: int) => {
     let ch = cast<pointer, &mvar(unit)>(ptr);
     let _MVar-Info{flag-ptr, value-ptr, mutex-ptr, readable-cond-ptr, writable-cond-ptr, type-ptr} = _get-info(ch);

@@ -15,7 +15,7 @@ constant _cell-size: int {
   mul-int(2, this::word::size)
 }
 
-resource _cell {
+resource-actual _cell {
   (ch: pointer, flag: int) => {
     let a = load-int(shift(ch, this::word::size));
     magic call-type(a, 0, load-int(ch), add-int(0, 1));

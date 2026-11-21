@@ -36,7 +36,7 @@ inline _block-size(capacity: int) -> int {
   add-int(_header-size(), capacity)
 }
 
-resource _reader-internal {
+resource-actual _reader-internal {
   (x: pointer, _: int) => {
     free(x)
   },

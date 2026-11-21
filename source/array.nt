@@ -13,7 +13,7 @@ import {
 }
 
 nominal {
-  resource _array-internal,
+  resource-actual _array-internal,
 }
 
 // (capacity: int, from: int, to: int, elem-type: type, ptr-to-buffer: pointer)
@@ -190,7 +190,7 @@ define _free-array<a>(xs: &array(a)) -> unit {
   free(cast-inline<&array(pointer), pointer>(xs))
 }
 
-resource _array-internal {
+resource-actual _array-internal {
   (xs: pointer, _: int) => {
     let xs = cast-inline<pointer, &array(pointer)>(xs);
     let len = length(xs);

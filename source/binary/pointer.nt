@@ -3,5 +3,5 @@ import {
 }
 
 constant get-content-pointer: _ {
-  this::binary::_get-content-pointer
+  exact this::binary::_get-content-pointer
 }

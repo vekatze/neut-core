@@ -4,5 +4,11 @@ import {
 }
 
 constant as-functor: functor(list) {
-  Functor{for-each}
+  Functor{
+    for-each := {
+      <a, b>(xs: list(a), comp: (a) -> b) => {
+        for-each(xs, comp)
+      }
+    },
+  }
 }

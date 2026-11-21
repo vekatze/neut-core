@@ -809,7 +809,7 @@ inline find-index-end<a>(xs: &vector(a), !pred: (&a) -> bool) -> int {
 }
 
 inline take-while<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
-  let pivot-index on xs = find-index(xs, compose(not, pred));
+  let pivot-index on xs = find-index(xs, compose(exact not, pred));
   if lt-int(pivot-index, 0) {
     xs
   } else {
@@ -818,7 +818,7 @@ inline take-while<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
 }
 
 inline drop-while<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
-  let pivot-index on xs = find-index(xs, compose(not, pred));
+  let pivot-index on xs = find-index(xs, compose(exact not, pred));
   if lt-int(pivot-index, 0) {
     make(0)
   } else {
@@ -827,7 +827,7 @@ inline drop-while<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
 }
 
 inline take-while-end<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
-  let pivot-index on xs = find-index-end(xs, compose(not, pred));
+  let pivot-index on xs = find-index-end(xs, compose(exact not, pred));
   if lt-int(pivot-index, 0) {
     xs
   } else {
@@ -836,7 +836,7 @@ inline take-while-end<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
 }
 
 inline drop-while-end<a>(xs: vector(a), pred: (&a) -> bool) -> vector(a) {
-  let pivot-index on xs = find-index-end(xs, compose(not, pred));
+  let pivot-index on xs = find-index-end(xs, compose(exact not, pred));
   if lt-int(pivot-index, 0) {
     make(0)
   } else {

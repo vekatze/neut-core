@@ -3,5 +3,5 @@ import {
 }
 
 constant access-unchecked: _ {
-  this::binary::_access
+  exact this::binary::_access
 }

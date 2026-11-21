@@ -3,7 +3,7 @@ import {
   this::unit {Unit, unit},
 }
 
-inline-meta assert(message: text, cond: bool) -> 'unit {
+define-meta assert(message: text, cond: bool) -> 'unit {
   if cond {
     quote {Unit}
   } else {

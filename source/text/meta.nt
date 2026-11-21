@@ -8,11 +8,11 @@ import {
   this::unit {Unit},
 }
 
-inline-meta singleton(r: rune) -> text {
+define-meta singleton(r: rune) -> text {
   magic text-cons(r, "")
 }
 
-inline-meta is-empty(t: text) -> bool {
+define-meta is-empty(t: text) -> bool {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -22,7 +22,7 @@ inline-meta is-empty(t: text) -> bool {
   }
 }
 
-inline-meta append(t1: text, t2: text) -> text {
+define-meta append(t1: text, t2: text) -> text {
   let tmp = magic text-uncons(t1);
   match tmp {
   | Left(_) =>
@@ -32,7 +32,7 @@ inline-meta append(t1: text, t2: text) -> text {
   }
 }
 
-inline-meta eq-text(t1: text, t2: text) -> bool {
+define-meta eq-text(t1: text, t2: text) -> bool {
   let tmp1 = magic text-uncons(t1);
   let tmp2 = magic text-uncons(t2);
   match tmp1, tmp2 {
@@ -49,7 +49,7 @@ inline-meta eq-text(t1: text, t2: text) -> bool {
   }
 }
 
-inline-meta ne-text(t1: text, t2: text) -> bool {
+define-meta ne-text(t1: text, t2: text) -> bool {
   if eq-text(t1, t2) {
     False
   } else {
@@ -57,7 +57,7 @@ inline-meta ne-text(t1: text, t2: text) -> bool {
   }
 }
 
-inline-meta length(t: text) -> int {
+define-meta length(t: text) -> int {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -67,7 +67,7 @@ inline-meta length(t: text) -> int {
   }
 }
 
-inline-meta take(t: text, count: int) -> text {
+define-meta take(t: text, count: int) -> text {
   if le-int(count, 0) {
     ""
   } else {
@@ -81,7 +81,7 @@ inline-meta take(t: text, count: int) -> text {
   }
 }
 
-inline-meta drop(t: text, count: int) -> text {
+define-meta drop(t: text, count: int) -> text {
   if le-int(count, 0) {
     t
   } else {
@@ -95,15 +95,15 @@ inline-meta drop(t: text, count: int) -> text {
   }
 }
 
-inline-meta slice(t: text, start: int, count: int) -> text {
+define-meta slice(t: text, start: int, count: int) -> text {
   take(drop(t, start), count)
 }
 
-inline-meta split-at(t: text, count: int) -> pair(text, text) {
+define-meta split-at(t: text, count: int) -> pair(text, text) {
   Pair(take(t, count), drop(t, count))
 }
 
-inline-meta take-end(t: text, count: int) -> text {
+define-meta take-end(t: text, count: int) -> text {
   let len = length(t);
   if ge-int(count, len) {
     t
@@ -112,7 +112,7 @@ inline-meta take-end(t: text, count: int) -> text {
   }
 }
 
-inline-meta drop-end(t: text, count: int) -> text {
+define-meta drop-end(t: text, count: int) -> text {
   let len = length(t);
   if ge-int(count, len) {
     ""
@@ -121,7 +121,7 @@ inline-meta drop-end(t: text, count: int) -> text {
   }
 }
 
-inline-meta eq-prefix(t: text, prefix: text) -> bool {
+define-meta eq-prefix(t: text, prefix: text) -> bool {
   let prefix-tmp = magic text-uncons(prefix);
   match prefix-tmp {
   | Left(_) =>
@@ -141,7 +141,7 @@ inline-meta eq-prefix(t: text, prefix: text) -> bool {
   }
 }
 
-inline-meta eq-suffix(t: text, suffix: text) -> bool {
+define-meta eq-suffix(t: text, suffix: text) -> bool {
   let t-len = length(t);
   let suffix-len = length(suffix);
   if lt-int(t-len, suffix-len) {
@@ -151,7 +151,7 @@ inline-meta eq-suffix(t: text, suffix: text) -> bool {
   }
 }
 
-inline-meta find-text(haystack: text, needle: text) -> bool {
+define-meta find-text(haystack: text, needle: text) -> bool {
   if eq-prefix(haystack, needle) {
     True
   } else {
@@ -165,11 +165,11 @@ inline-meta find-text(haystack: text, needle: text) -> bool {
   }
 }
 
-inline-meta eq-infix(t: text, piece: text) -> bool {
+define-meta eq-infix(t: text, piece: text) -> bool {
   find-text(t, piece)
 }
 
-inline-meta _take-while-count(t: text, !pred: (rune) -> bool) -> int {
+define-meta _take-while-count(t: text, !pred: (rune) -> bool) -> int {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -183,11 +183,11 @@ inline-meta _take-while-count(t: text, !pred: (rune) -> bool) -> int {
   }
 }
 
-inline-meta drop-while(t: text, pred: (rune) -> bool) -> text {
+define-meta drop-while(t: text, pred: (rune) -> bool) -> text {
   drop(t, _take-while-count(t, pred))
 }
 
-inline-meta strip-prefix(prefix: text, haystack: text) -> text {
+define-meta strip-prefix(prefix: text, haystack: text) -> text {
   if eq-prefix(haystack, prefix) {
     drop(haystack, length(prefix))
   } else {
@@ -195,7 +195,7 @@ inline-meta strip-prefix(prefix: text, haystack: text) -> text {
   }
 }
 
-inline-meta strip-suffix(suffix: text, haystack: text) -> text {
+define-meta strip-suffix(suffix: text, haystack: text) -> text {
   if eq-suffix(haystack, suffix) {
     drop-end(haystack, length(suffix))
   } else {
@@ -203,7 +203,7 @@ inline-meta strip-suffix(suffix: text, haystack: text) -> text {
   }
 }
 
-inline-meta fold<a>(acc: a, t: text, !f: (a, rune) -> a) -> a {
+define-meta fold<a>(acc: a, t: text, !f: (a, rune) -> a) -> a {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -213,7 +213,7 @@ inline-meta fold<a>(acc: a, t: text, !f: (a, rune) -> a) -> a {
   }
 }
 
-inline-meta all(t: text, !pred: (rune) -> bool) -> bool {
+define-meta all(t: text, !pred: (rune) -> bool) -> bool {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -227,7 +227,7 @@ inline-meta all(t: text, !pred: (rune) -> bool) -> bool {
   }
 }
 
-inline-meta any(t: text, !pred: (rune) -> bool) -> bool {
+define-meta any(t: text, !pred: (rune) -> bool) -> bool {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -241,7 +241,7 @@ inline-meta any(t: text, !pred: (rune) -> bool) -> bool {
   }
 }
 
-inline-meta find(t: text, !pred: (rune) -> bool) -> ?int {
+define-meta find(t: text, !pred: (rune) -> bool) -> ?int {
   let tmp = magic text-uncons(t);
   match tmp {
   | Left(_) =>
@@ -260,7 +260,7 @@ inline-meta find(t: text, !pred: (rune) -> bool) -> ?int {
   }
 }
 
-inline-meta concat(xs: list(text)) -> text {
+define-meta concat(xs: list(text)) -> text {
   match xs {
   | Nil =>
     ""
@@ -269,7 +269,7 @@ inline-meta concat(xs: list(text)) -> text {
   }
 }
 
-inline-meta intercalate(xs: list(text), sep: text) -> text {
+define-meta intercalate(xs: list(text), sep: text) -> text {
   match xs {
   | Nil =>
     ""

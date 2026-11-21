@@ -9,7 +9,7 @@ import {
   this::unsafe {cast-inline},
 }
 
-inline-meta _get-stride<a>() -> 'int {
+define-meta _get-stride<a>() -> 'int {
   quote {magic call-type(pack-type {a}, 2, null-pointer, null-pointer)}
 }
 
@@ -51,7 +51,7 @@ define swap-between-unchecked<a>(xs: array(a), i: int, ys: array(a), j: int) ->>
   Pair(xs, ys)
 }
 
-inline-meta put-unchecked<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
+define-meta put-unchecked<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
   quote {
     let xs = unquote {xs};
     let i = unquote {i};

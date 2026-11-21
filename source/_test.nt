@@ -72,7 +72,7 @@ data generic-mixed {
 
 define inspect-array-generics(xs: &array(pair(int, bool)), ys: &array(pair(int, bool))) -> bool {
   let _ on xs = vet::(xs);
-  eq-data::(xs, ys)
+  eq-data(xs, ys)
 }
 
 define test-sync-string-builder() -> unit {
@@ -86,80 +86,86 @@ define test-sync-string-builder() -> unit {
   print-line(result)
 }
 
-define-meta inspect-sample-field-count() -> 'int {
-  let _ = Inspect-Sample;
-  let k = magic inspect-type(inspect-sample);
-  match k {
-  | Algebraic(_, _, Cons(Constructor(_, _, _, fields), Nil)) =>
-    match fields {
-    | Cons(f1, Cons(f2, Nil)) =>
-      unpack-type t1 = known-field-type(f1);
-      unpack-type t2 = known-field-type(f2);
-      let b1 = magic eq-type(t1, int);
-      let b2 = magic eq-type(t2, bool);
-      if b1 {
-        if b2 {
-          quote {2}
-        } else {
-          quote {-1}
-        }
-      } else {
-        quote {-2}
-      }
-    | _ =>
-      quote {-4}
-    }
-  | _ =>
-    quote {-3}
-  }
-}
-
-define-meta inspect-mixed-slot-summary() -> 'int {
-  let k = magic inspect-type(generic-mixed);
-  match k {
-  | Algebraic(_, _, !constructors) =>
-    let header = algebraic-header-byte-size(constructors);
-    match constructors {
-    | Cons(!c, Nil) =>
-      let field-count = constructor-field-count(c);
-      match constructor-fields-with-cursors(c, 0) {
-      | Cons(Pair(f1, cursor1), Cons(Pair(f2, cursor2), Nil)) =>
-        let first-slots = field-storage-byte-size(f1);
-        let second-slots = field-storage-byte-size(f2);
-        if eq-int(header, 0) {
-          if eq-int(cursor1, 0) {
-            if eq-int(cursor2, first-slots) {
-              let value = add-int(mul-int(field-count, 100), add-int(mul-int(first-slots, 10), second-slots));
-              quote {unquote {promote {value}}}
-            } else {
-              quote {-5}
-            }
+template inspect-sample-field-count() -> int {
+  unquote {
+    let _ = Inspect-Sample;
+    let k = magic inspect-type(inspect-sample);
+    match k {
+    | Algebraic(_, _, Cons(Constructor(_, _, _, fields), Nil)) =>
+      match fields {
+      | Cons(f1, Cons(f2, Nil)) =>
+        unpack-type t1 = known-field-type(f1);
+        unpack-type t2 = known-field-type(f2);
+        let b1 = magic eq-type(t1, int);
+        let b2 = magic eq-type(t2, bool);
+        if b1 {
+          if b2 {
+            quote {2}
           } else {
-            quote {-4}
+            quote {-1}
           }
         } else {
-          quote {-3}
+          quote {-2}
         }
       | _ =>
-        quote {-1}
+        quote {-4}
       }
     | _ =>
-      quote {-6}
+      quote {-3}
     }
-  | _ =>
-    quote {-2}
   }
 }
 
-define-meta meta-list-sample() -> 'int {
-  let !xs = Cons(1, Cons(2, Cons(3, Nil)));
-  let len = this::list.meta::length(xs);
-  let sum =
-    this::list.meta::fold-left(0, xs, (acc, x) => {
-      add-int(acc, x)
-    });
-  let value = add-int(mul-int(len, 10), sum);
-  quote {unquote {promote {value}}}
+template inspect-mixed-slot-summary() -> int {
+  unquote {
+    let k = magic inspect-type(generic-mixed);
+    match k {
+    | Algebraic(_, _, !constructors) =>
+      let header = algebraic-header-byte-size(constructors);
+      match constructors {
+      | Cons(!c, Nil) =>
+        let field-count = constructor-field-count(c);
+        match constructor-fields-with-cursors(c, 0) {
+        | Cons(Pair(f1, cursor1), Cons(Pair(f2, cursor2), Nil)) =>
+          let first-slots = field-storage-byte-size(f1);
+          let second-slots = field-storage-byte-size(f2);
+          if eq-int(header, 0) {
+            if eq-int(cursor1, 0) {
+              if eq-int(cursor2, first-slots) {
+                let value = add-int(mul-int(field-count, 100), add-int(mul-int(first-slots, 10), second-slots));
+                quote {unquote {promote {value}}}
+              } else {
+                quote {-5}
+              }
+            } else {
+              quote {-4}
+            }
+          } else {
+            quote {-3}
+          }
+        | _ =>
+          quote {-1}
+        }
+      | _ =>
+        quote {-6}
+      }
+    | _ =>
+      quote {-2}
+    }
+  }
+}
+
+template meta-list-sample() -> int {
+  unquote {
+    let !xs = Cons(1, Cons(2, Cons(3, Nil)));
+    let len = this::list.meta::length(xs);
+    let sum =
+      this::list.meta::fold-left(0, xs, (acc, x) => {
+        add-int(acc, x)
+      });
+    let value = add-int(mul-int(len, 10), sum);
+    quote {unquote {promote {value}}}
+  }
 }
 
 define use-text(t: text) -> unit {
@@ -185,12 +191,14 @@ define with-cell(i: int) -> int {
   axiom-T(this::cell::extract(c))
 }
 
-define-meta sample<a>() -> 'int {
-  let b = magic eq-type(list(int), a);
-  if b {
-    quote {10}
-  } else {
-    quote {20}
+template sample<a>() -> int {
+  unquote {
+    let b = magic eq-type(list(int), a);
+    if b {
+      quote {10}
+    } else {
+      quote {20}
+    }
   }
 }
 
@@ -245,7 +253,7 @@ define zen() -> unit {
   vet::(v);
   let result = my-func(20);
   print-int-line(result);
-  let x = sample::<bool>();
+  let x = sample<bool>();
   print-int-line(x);
   let !mv = make-mvar<string>();
   let _ = mv;
@@ -277,14 +285,14 @@ define zen() -> unit {
   vet::(ys);
   pin sample: either(unit, _) = Right(Pair(Unit, True));
   vet::(sample);
-  print-int-line(inspect-sample-field-count::());
-  print-int-line(inspect-mixed-slot-summary::());
-  print-int-line(meta-list-sample::());
+  print-int-line(inspect-sample-field-count());
+  print-int-line(inspect-mixed-slot-summary());
+  print-int-line(meta-list-sample());
   pin m0 = Generic-Mixed(~Generic-Point(1, 2), 3);
   vet::(m0);
   pin m1 = Generic-Mixed(~Generic-Point(1, 2), 3);
   pin m2 = Generic-Mixed(~Generic-Point(1, 2), 4);
-  if eq-data::(m1, m2) {
+  if eq-data(m1, m2) {
     print-line("generic-mix-broken");
   } else {
     print-line("generic-mix-ok");
@@ -305,7 +313,7 @@ define zen() -> unit {
   let _ = array-ys;
   pin v1 = add-int(10, 201);
   pin v2 = add-int(10, 1);
-  if eq-data::(v1, v2) {
+  if eq-data(v1, v2) {
     print-line("yo");
   } else {
     print-line("YO");
@@ -361,43 +369,49 @@ define zen() -> unit {
   Unit
 }
 
-inline-meta tdm-add-one(x: 'int) -> 'int {
-  define-meta go(y: 'int) -> 'int {
-    quote {add-int(1, unquote {y})}
-  };
-  go(x)
+define-meta tdm-add-one(x: 'int) -> 'int {
+  quote {
+    template go(y: int) -> int {
+      add-int(1, y)
+    };
+    go(unquote {x})
+  }
 }
 
-inline-meta tdm-memo(x: 'int) -> 'int {
-  define-meta dup<a>(y: 'a) -> 'a {
-    y
-  };
-  let a = dup<int>(x);
-  let b = dup<int>(x);
-  quote {add-int(unquote {a}, unquote {b})}
+define-meta tdm-memo(x: 'int) -> 'int {
+  quote {
+    template dup<a>(y: a) -> a {
+      y
+    };
+    let a = dup<int>(unquote {x});
+    let b = dup<int>(unquote {x});
+    add-int(a, b)
+  }
 }
 
-inline-meta tdm-knot(x: 'int) -> 'int {
-  define-meta go<a>(flag: 'bool, base: 'a) -> 'a {
-    quote {
-      let f = unquote {flag};
+define-meta tdm-knot(x: 'int) -> 'int {
+  quote {
+    template go<a>(flag: bool, base: a) -> a {
+      let f = flag;
       if f {
-        unquote {base}
+        base
       } else {
-        unquote {go(flag, base)}
+        go(flag, base)
       }
-    }
-  };
-  go(quote {True}, x)
+    };
+    go(True, unquote {x})
+  }
 }
 
-inline-meta tdm-hc(c: 'int) -> 'int {
-  define-meta go<a>(tag: 'a) -> 'int {
-    let _ = tag;
-    c
-  };
-  let _ = go<bool>(quote {True});
-  go<int>(quote {1})
+define-meta tdm-hc(c: 'int) -> 'int {
+  quote {
+    template go<a>(tag: a) -> int {
+      let _ = tag;
+      unquote {c}
+    };
+    let _ = go<bool>(True);
+    go<int>(1)
+  }
 }
 
 define use-item(c: int) -> unit {

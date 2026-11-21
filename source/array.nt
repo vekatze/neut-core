@@ -53,7 +53,7 @@ inline _get-elem-type<a>(xs: &array(a)) -> type {
   cast-inline<int, type>(load-address-int(shift(array-ptr, mul-int(this::pointer::size, 3))))
 }
 
-inline-meta _get-stride<a>() -> 'int {
+define-meta _get-stride<a>() -> 'int {
   quote {magic call-type(pack-type {a}, 2, null-pointer, null-pointer)}
 }
 
@@ -326,7 +326,7 @@ inline _is-valid-index<a>(xs: &array(a), i: int) -> bool {
   and::(le-int(0, i), lt-int(i, len))
 }
 
-inline-meta _put-unchecked<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
+define-meta _put-unchecked<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
   quote {
     let xs = unquote {xs};
     let i = unquote {i};
@@ -344,7 +344,7 @@ inline-meta _put-unchecked<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
   }
 }
 
-inline-meta put<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
+define-meta put<a>(xs: 'array(a), i: 'int, x: 'a) -> 'array(a) {
   quote {
     let xs = unquote {xs};
     let i = unquote {i};

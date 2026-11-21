@@ -33,17 +33,17 @@ import {
   this::unsafe {cast-inline},
 }
 
-inline-meta field-name(f: field) -> text {
+define-meta field-name(f: field) -> text {
   let Field(name, _, _) = f;
   name
 }
 
-inline-meta field-type-of(f: field) -> field-type {
+define-meta field-type-of(f: field) -> field-type {
   let Field(_, t, _) = f;
   t
 }
 
-inline-meta known-field-type(!f: field) -> type {
+define-meta known-field-type(!f: field) -> type {
   match field-type-of(f) {
   | Known(t) =>
     t
@@ -53,12 +53,12 @@ inline-meta known-field-type(!f: field) -> type {
   }
 }
 
-inline-meta field-layout-of(f: field) -> field-layout {
+define-meta field-layout-of(f: field) -> field-layout {
   let Field(_, _, layout) = f;
   layout
 }
 
-inline-meta is-direct(layout: field-layout) -> bool {
+define-meta is-direct(layout: field-layout) -> bool {
   match layout {
   | Direct(_) =>
     True
@@ -67,7 +67,7 @@ inline-meta is-direct(layout: field-layout) -> bool {
   }
 }
 
-inline-meta is-mixed(layout: field-layout) -> bool {
+define-meta is-mixed(layout: field-layout) -> bool {
   match layout {
   | Direct(_) =>
     False
@@ -76,7 +76,7 @@ inline-meta is-mixed(layout: field-layout) -> bool {
   }
 }
 
-inline-meta pointer-byte-size() -> int {
+define-meta pointer-byte-size() -> int {
   introspect target-arch {
   | wasm32 =>
     4
@@ -85,7 +85,7 @@ inline-meta pointer-byte-size() -> int {
   }
 }
 
-inline-meta storage-width-byte-size(width: storage-width) -> int {
+define-meta storage-width-byte-size(width: storage-width) -> int {
   match width {
   | Width8 =>
     1
@@ -100,7 +100,7 @@ inline-meta storage-width-byte-size(width: storage-width) -> int {
   }
 }
 
-inline-meta field-layout-byte-size(layout: field-layout) -> int {
+define-meta field-layout-byte-size(layout: field-layout) -> int {
   match layout {
   | Direct(width) =>
     storage-width-byte-size(width)
@@ -111,11 +111,11 @@ inline-meta field-layout-byte-size(layout: field-layout) -> int {
   }
 }
 
-inline-meta field-storage-byte-size(f: field) -> int {
+define-meta field-storage-byte-size(f: field) -> int {
   field-layout-byte-size(field-layout-of(f))
 }
 
-inline-meta _larger(x: int, y: int) -> int {
+define-meta _larger(x: int, y: int) -> int {
   if gt-int(x, y) {
     x
   } else {
@@ -123,11 +123,11 @@ inline-meta _larger(x: int, y: int) -> int {
   }
 }
 
-inline-meta align-up(alignment: int, value: int) -> int {
+define-meta align-up(alignment: int, value: int) -> int {
   add-int(value, rem-int(sub-int(alignment, rem-int(value, alignment)), alignment))
 }
 
-inline-meta field-layout-alignment(layout: field-layout) -> int {
+define-meta field-layout-alignment(layout: field-layout) -> int {
   match layout {
   | Direct(width) =>
     storage-width-byte-size(width)
@@ -138,26 +138,26 @@ inline-meta field-layout-alignment(layout: field-layout) -> int {
   }
 }
 
-inline-meta field-alignment(f: field) -> int {
+define-meta field-alignment(f: field) -> int {
   field-layout-alignment(field-layout-of(f))
 }
 
-inline-meta constructor-name(c: constructor) -> text {
+define-meta constructor-name(c: constructor) -> text {
   let Constructor(name, _, _, _) = c;
   name
 }
 
-inline-meta constructor-is-const-like(c: constructor) -> bool {
+define-meta constructor-is-const-like(c: constructor) -> bool {
   let Constructor(_, is-const-like, _, _) = c;
   is-const-like
 }
 
-inline-meta constructor-existential-param-count(c: constructor) -> int {
+define-meta constructor-existential-param-count(c: constructor) -> int {
   let Constructor(_, _, existential-param-count, _) = c;
   existential-param-count
 }
 
-inline-meta ensure-constructible(!c: constructor) -> unit {
+define-meta ensure-constructible(!c: constructor) -> unit {
   if eq-int(constructor-existential-param-count(c), 0) {
     Unit
   } else {
@@ -166,16 +166,16 @@ inline-meta ensure-constructible(!c: constructor) -> unit {
   }
 }
 
-inline-meta constructor-fields(c: constructor) -> list(field) {
+define-meta constructor-fields(c: constructor) -> list(field) {
   let Constructor(_, _, _, fields) = c;
   fields
 }
 
-inline-meta constructor-field-count(c: constructor) -> int {
+define-meta constructor-field-count(c: constructor) -> int {
   length(constructor-fields(c))
 }
 
-inline-meta constructor-fields-start(c: constructor, start: int) -> int {
+define-meta constructor-fields-start(c: constructor, start: int) -> int {
   let existential-param-count = constructor-existential-param-count(c);
   if eq-int(existential-param-count, 0) {
     start
@@ -185,13 +185,13 @@ inline-meta constructor-fields-start(c: constructor, start: int) -> int {
   }
 }
 
-inline-meta constructor-payload-end(!c: constructor, start: int) -> int {
+define-meta constructor-payload-end(!c: constructor, start: int) -> int {
   fold-left(constructor-fields-start(c, start), constructor-fields(c), (acc, !f) => {
     add-int(align-up(field-alignment(f), acc), field-storage-byte-size(f))
   })
 }
 
-inline-meta constructor-alignment(!c: constructor) -> int {
+define-meta constructor-alignment(!c: constructor) -> int {
   let existential-param-alignment =
     if eq-int(constructor-existential-param-count(c), 0) {
       1
@@ -203,7 +203,7 @@ inline-meta constructor-alignment(!c: constructor) -> int {
   })
 }
 
-inline-meta discriminant-width(constructors: list(constructor)) -> storage-width {
+define-meta discriminant-width(constructors: list(constructor)) -> storage-width {
   let n = length(constructors);
   if le-int(n, 256) {
     Width8
@@ -216,7 +216,7 @@ inline-meta discriminant-width(constructors: list(constructor)) -> storage-width
   }
 }
 
-inline-meta header-byte-size(!constructors: list(constructor)) -> int {
+define-meta header-byte-size(!constructors: list(constructor)) -> int {
   if gt-int(length(constructors), 1) {
     storage-width-byte-size(discriminant-width(constructors))
   } else {
@@ -224,11 +224,11 @@ inline-meta header-byte-size(!constructors: list(constructor)) -> int {
   }
 }
 
-inline-meta algebraic-header-byte-size(constructors: list(constructor)) -> int {
+define-meta algebraic-header-byte-size(constructors: list(constructor)) -> int {
   header-byte-size(constructors)
 }
 
-inline-meta store-at-width(width: storage-width, value: 'int, addr: 'pointer) -> 'unit {
+define-meta store-at-width(width: storage-width, value: 'int, addr: 'pointer) -> 'unit {
   match width {
   | Width8 =>
     quote {this::memory.unsafe::store-int8(trunc-int-int8(unquote {value}), unquote {addr})}
@@ -243,7 +243,7 @@ inline-meta store-at-width(width: storage-width, value: 'int, addr: 'pointer) ->
   }
 }
 
-inline-meta load-at-width(width: storage-width, addr: 'pointer) -> 'int {
+define-meta load-at-width(width: storage-width, addr: 'pointer) -> 'int {
   match width {
   | Width8 =>
     quote {zext-int8-int(load-int8(unquote {addr}))}
@@ -258,7 +258,7 @@ inline-meta load-at-width(width: storage-width, addr: 'pointer) -> 'int {
   }
 }
 
-inline-meta algebraic-discriminant<a>(!constructors: list(constructor), x: '&a) -> 'int {
+define-meta algebraic-discriminant<a>(!constructors: list(constructor), x: '&a) -> 'int {
   if gt-int(length(constructors), 1) {
     let width = discriminant-width(constructors);
     quote {
@@ -270,7 +270,7 @@ inline-meta algebraic-discriminant<a>(!constructors: list(constructor), x: '&a) 
   }
 }
 
-inline-meta _constructor-switch-clauses<a>(
+define-meta _constructor-switch-clauses<a>(
   constructors: list(constructor),
   cons-index: int,
   !on-hit: (constructor) -> 'a,
@@ -288,7 +288,7 @@ inline-meta _constructor-switch-clauses<a>(
 
 // Generates a runtime switch over the algebraic discriminant while traversing
 // the constructor metadata.
-inline-meta constructor-switch<a>(
+define-meta constructor-switch<a>(
   constructors: list(constructor),
   disc: 'int,
   fallback: 'a,
@@ -298,7 +298,7 @@ inline-meta constructor-switch<a>(
   magic make-switch(disc, fallback, clauses)
 }
 
-inline-meta _enum-switch-clauses<a>(
+define-meta _enum-switch-clauses<a>(
   names: list(text),
   cons-index: int,
   !on-hit: (text) -> 'a,
@@ -316,7 +316,7 @@ inline-meta _enum-switch-clauses<a>(
 
 // Generates a runtime switch over an enum discriminant while traversing the
 // constructor names at meta-time.
-inline-meta enum-switch<a>(
+define-meta enum-switch<a>(
   names: list(text),
   disc: 'int,
   fallback: 'a,
@@ -326,7 +326,7 @@ inline-meta enum-switch<a>(
   magic make-switch(disc, fallback, clauses)
 }
 
-inline-meta is-algebraic(tv: type-value) -> bool {
+define-meta is-algebraic(tv: type-value) -> bool {
   match tv {
   | Algebraic(_, _, _) =>
     True
@@ -335,7 +335,7 @@ inline-meta is-algebraic(tv: type-value) -> bool {
   }
 }
 
-inline-meta algebraic-data-args(tv: type-value) -> ?list(type) {
+define-meta algebraic-data-args(tv: type-value) -> ?list(type) {
   match tv {
   | Algebraic(_, data-args, _) =>
     Right(data-args)
@@ -344,7 +344,7 @@ inline-meta algebraic-data-args(tv: type-value) -> ?list(type) {
   }
 }
 
-inline-meta algebraic-constructors(tv: type-value) -> ?list(constructor) {
+define-meta algebraic-constructors(tv: type-value) -> ?list(constructor) {
   match tv {
   | Algebraic(_, _, constructors) =>
     Right(constructors)
@@ -353,11 +353,11 @@ inline-meta algebraic-constructors(tv: type-value) -> ?list(constructor) {
   }
 }
 
-inline-meta data-arg-count(data-args: list(type)) -> int {
+define-meta data-arg-count(data-args: list(type)) -> int {
   length(data-args)
 }
 
-inline-meta fields-with-cursors(fields: list(field), cursor: int) -> list(pair(field, int)) {
+define-meta fields-with-cursors(fields: list(field), cursor: int) -> list(pair(field, int)) {
   match fields {
   | Nil =>
     Nil
@@ -367,11 +367,11 @@ inline-meta fields-with-cursors(fields: list(field), cursor: int) -> list(pair(f
   }
 }
 
-inline-meta constructor-fields-with-cursors(!c: constructor, cursor: int) -> list(pair(field, int)) {
+define-meta constructor-fields-with-cursors(!c: constructor, cursor: int) -> list(pair(field, int)) {
   fields-with-cursors(constructor-fields(c), constructor-fields-start(c, cursor))
 }
 
-inline-meta payload-start(constructors: list(constructor), data-arg-num: int) -> int {
+define-meta payload-start(constructors: list(constructor), data-arg-num: int) -> int {
   let header = header-byte-size(constructors);
   if eq-int(data-arg-num, 0) {
     header
@@ -381,7 +381,7 @@ inline-meta payload-start(constructors: list(constructor), data-arg-num: int) ->
   }
 }
 
-inline-meta algebraic-cell-alignment(!constructors: list(constructor), data-arg-num: int) -> int {
+define-meta algebraic-cell-alignment(!constructors: list(constructor), data-arg-num: int) -> int {
   let header-alignment = header-byte-size(constructors);
   let data-arg-alignment =
     if eq-int(data-arg-num, 0) {
@@ -394,7 +394,7 @@ inline-meta algebraic-cell-alignment(!constructors: list(constructor), data-arg-
   })
 }
 
-inline-meta algebraic-cell-byte-size(!constructors: list(constructor), data-arg-num: int) -> int {
+define-meta algebraic-cell-byte-size(!constructors: list(constructor), data-arg-num: int) -> int {
   let start = payload-start(constructors, data-arg-num);
   let used =
     fold-left(start, constructors, (acc, c) => {
@@ -407,7 +407,7 @@ inline nth-field-pointer(offset: int, x: pointer) -> pointer {
   shift(x, offset)
 }
 
-inline-meta field-slot<a>(f: field, cursor: int, x: '&a) -> 'int {
+define-meta field-slot<a>(f: field, cursor: int, x: '&a) -> 'int {
   match field-layout-of(f) {
   | Direct(width) =>
     quote {

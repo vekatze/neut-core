@@ -7,10 +7,10 @@ import {
 }
 
 define zen() -> unit {
-  let _ = derive::<list(int)>();
+  let _ = derive<list(int)>();
   pin xs: vector(list(int)) = this::vector::Vector::[List::[], List::[10, 20]];
   pin ys: vector(list(int)) = this::vector::Vector::[List::[], List::[10, 20]];
-  let foo = eq-data::(xs, ys);
+  let foo = eq-data(xs, ys);
   // pin f: list((int) -> int) =
   //   List::[function (x) {
   //     x

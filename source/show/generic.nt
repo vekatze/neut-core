@@ -87,10 +87,10 @@ define _literal-doc(d: doc, enable-ansi: bool) -> doc {
 }
 
 nominal {
-  define-meta to-doc<a>(
-    x: '&a,
-    enable-ansi: 'bool,
-  ) -> 'doc,
+  template to-doc<a>(
+    x: &a,
+    enable-ansi: bool,
+  ) -> doc,
 }
 
 define _constructor-doc(x: text, enable-ansi: bool) -> doc {
@@ -121,7 +121,7 @@ define _nested-comma-seq(prefix: doc, body: doc, suffix: doc) -> doc {
   ]
 }
 
-inline-meta _array-doc<a>(xs: '&array(a), enable-ansi: 'bool) -> 'doc {
+define-meta _array-doc<a>(xs: '&array(a), enable-ansi: 'bool) -> 'doc {
   quote {
     let prefix = join::[_constructor-doc("Array", unquote {enable-ansi}), atom-N("[")];
     let suffix = atom-N("]");
@@ -136,9 +136,9 @@ inline-meta _array-doc<a>(xs: '&array(a), enable-ansi: 'bool) -> 'doc {
           let x = access-unchecked(unquote {xs}, index);
           let rest = go(add-int(index, 1));
           if eq-int(add-int(index, 1), len) {
-            join::[unquote {to-doc(quote {x}, enable-ansi)}, rest]
+            join::[to-doc(x, unquote {enable-ansi}), rest]
           } else {
-            join::[unquote {to-doc(quote {x}, enable-ansi)}, atom-N(","), break(" "), rest]
+            join::[to-doc(x, unquote {enable-ansi}), atom-N(","), break(" "), rest]
           }
         }
       };
@@ -151,7 +151,7 @@ inline-meta _array-doc<a>(xs: '&array(a), enable-ansi: 'bool) -> 'doc {
   }
 }
 
-inline-meta _vector-doc<a>(xs: '&vector(a), enable-ansi: 'bool) -> 'doc {
+define-meta _vector-doc<a>(xs: '&vector(a), enable-ansi: 'bool) -> 'doc {
   quote {
     let prefix = join::[_constructor-doc("Vector", unquote {enable-ansi}), atom-N("[")];
     let suffix = atom-N("]");
@@ -162,9 +162,9 @@ inline-meta _vector-doc<a>(xs: '&vector(a), enable-ansi: 'bool) -> 'doc {
       let content =
         this::vector::fold-right-N(unquote {xs}, empty, (x: &a, acc: doc, i: int) => {
           if eq-int(add-int(i, 1), len) {
-            join::[unquote {to-doc(quote {x}, enable-ansi)}, acc]
+            join::[to-doc(x, unquote {enable-ansi}), acc]
           } else {
-            join::[unquote {to-doc(quote {x}, enable-ansi)}, atom-N(","), break(" "), acc]
+            join::[to-doc(x, unquote {enable-ansi}), atom-N(","), break(" "), acc]
           }
         });
       Group(_nested-comma-seq(
@@ -176,7 +176,7 @@ inline-meta _vector-doc<a>(xs: '&vector(a), enable-ansi: 'bool) -> 'doc {
   }
 }
 
-inline-meta _constructor-arg-doc<a>(
+define-meta _constructor-arg-doc<a>(
   !f: field,
   cursor: int,
   x: '&a,
@@ -185,11 +185,11 @@ inline-meta _constructor-arg-doc<a>(
   unpack-type t = known-field-type(f);
   quote {
     let x-elem-ptr = cast-inline<int, &t>(unquote {field-slot(f, cursor, x)});
-    unquote {to-doc<t>(quote {x-elem-ptr}, enable-ansi)}
+    to-doc<t>(x-elem-ptr, unquote {enable-ansi})
   }
 }
 
-inline-meta _constructor-args-doc<a>(
+define-meta _constructor-args-doc<a>(
   field-cursors: list(pair(field, int)),
   x: '&a,
   enable-ansi: 'bool,
@@ -208,7 +208,7 @@ inline-meta _constructor-args-doc<a>(
   }
 }
 
-inline-meta _algebraic-constructor-doc<a>(
+define-meta _algebraic-constructor-doc<a>(
   !cons: constructor,
   start: int,
   x: '&a,
@@ -235,7 +235,7 @@ inline-meta _algebraic-constructor-doc<a>(
   }
 }
 
-inline-meta _algebraic-doc<a>(
+define-meta _algebraic-doc<a>(
   constructors: list(constructor),
   start: int,
   disc: 'int,
@@ -247,107 +247,109 @@ inline-meta _algebraic-doc<a>(
   })
 }
 
-define-meta to-doc<a>(x: '&a, enable-ansi: 'bool) -> 'doc {
-  let k = magic inspect-type(a);
-  match k {
-  | Algebraic(_, data-args, !cons-info) =>
-    let arg-num = data-arg-count(data-args);
-    let start = payload-start(cons-info, arg-num);
-    quote {
-      let discriminant-x = unquote {algebraic-discriminant(cons-info, x)};
-      unquote {_algebraic-doc(cons-info, start, quote {discriminant-x}, x, enable-ansi)}
-    }
-  | Enum(names) =>
-    quote {
-      let discriminant-x = cast-inline<&a, int>(unquote {x});
-      unquote {
-        enum-switch(names, quote {discriminant-x}, quote {empty}, (name) => {
-          quote {_constructor-doc(unquote {promote {name}}, unquote {enable-ansi})}
-        })
+template to-doc<a>(x: &a, enable-ansi: bool) -> doc {
+  unquote {
+    let k = magic inspect-type(a);
+    match k {
+    | Algebraic(_, data-args, !cons-info) =>
+      let arg-num = data-arg-count(data-args);
+      let start = payload-start(cons-info, arg-num);
+      quote {
+        let discriminant-x = unquote {algebraic-discriminant(cons-info, quote {x})};
+        unquote {_algebraic-doc(cons-info, start, quote {discriminant-x}, quote {x}, quote {enable-ansi})}
       }
+    | Enum(names) =>
+      quote {
+        let discriminant-x = cast-inline<&a, int>(x);
+        unquote {
+          enum-switch(names, quote {discriminant-x}, quote {empty}, (name) => {
+            quote {_constructor-doc(unquote {promote {name}}, enable-ansi)}
+          })
+        }
+      }
+    | Int1 =>
+      quote {atom-int(magic cast(int1, int, magic cast(&a, int1, x)))}
+    | Int2 =>
+      quote {atom-int(magic cast(int2, int, magic cast(&a, int2, x)))}
+    | Int4 =>
+      quote {atom-int(magic cast(int4, int, magic cast(&a, int4, x)))}
+    | Int8 =>
+      quote {atom-int(magic cast(int8, int, magic cast(&a, int8, x)))}
+    | Int16 =>
+      quote {atom-int(magic cast(int16, int, magic cast(&a, int16, x)))}
+    | Int32 =>
+      quote {atom-int(magic cast(int32, int, magic cast(&a, int32, x)))}
+    | Int64 =>
+      quote {atom(show-int64(magic cast(&a, int64, x)))}
+    | Float16 =>
+      quote {atom-float(magic cast(float16, float, magic cast(&a, float16, x)))}
+    | Float32 =>
+      quote {atom(show-float32(magic cast(&a, float32, x)))}
+    | Float64 =>
+      quote {atom(show-float64(magic cast(&a, float64, x)))}
+    | Void =>
+      quote {atom-N("void")}
+    | Rune =>
+      quote {
+        _literal-doc(
+          join::[
+            atom-N("`"),
+            atom-rune(magic cast(&a, rune, x)),
+            atom-N("`"),
+          ],
+          enable-ansi,
+        )
+      }
+    | Binary =>
+      quote {
+        _literal-doc(
+          join::[
+            atom-N("\""),
+            atom-N(magic cast(&a, text, x)),
+            atom-N("\""),
+          ],
+          enable-ansi,
+        )
+      }
+    | Wrapper(t) =>
+      unpack-type t = t;
+      quote {
+        let x-unwrapped: &t = cast-inline<&a, &t>(x);
+        to-doc<t>(x-unwrapped, enable-ansi)
+      }
+    | Vector(t) =>
+      unpack-type t = t;
+      quote {
+        let x: &vector(t) = cast-inline<&a, &vector(t)>(x);
+        unquote {_vector-doc<t>(quote {x}, quote {enable-ansi})}
+      }
+    | Array(t) =>
+      unpack-type t = t;
+      quote {
+        let x: &array(t) = cast-inline<&a, &array(t)>(x);
+        unquote {_array-doc<t>(quote {x}, quote {enable-ansi})}
+      }
+    | Noema(t) =>
+      unpack-type t = t;
+      quote {
+        let x-unwrapped: &t = cast-inline<&a, &t>(x);
+        to-doc<t>(x-unwrapped, enable-ansi)
+      }
+    | Box-T(t) =>
+      unpack-type t = t;
+      quote {
+        let x-unwrapped: &t = cast-inline<&a, &t>(x);
+        to-doc<t>(x-unwrapped, enable-ansi)
+      }
+    | Pointer =>
+      quote {atom-int(magic cast(&a, int, x))}
+    | _ =>
+      quote {_literal-doc(atom-N("_"), enable-ansi)}
     }
-  | Int1 =>
-    quote {atom-int(magic cast(int1, int, magic cast(&a, int1, unquote {x})))}
-  | Int2 =>
-    quote {atom-int(magic cast(int2, int, magic cast(&a, int2, unquote {x})))}
-  | Int4 =>
-    quote {atom-int(magic cast(int4, int, magic cast(&a, int4, unquote {x})))}
-  | Int8 =>
-    quote {atom-int(magic cast(int8, int, magic cast(&a, int8, unquote {x})))}
-  | Int16 =>
-    quote {atom-int(magic cast(int16, int, magic cast(&a, int16, unquote {x})))}
-  | Int32 =>
-    quote {atom-int(magic cast(int32, int, magic cast(&a, int32, unquote {x})))}
-  | Int64 =>
-    quote {atom(show-int64(magic cast(&a, int64, unquote {x})))}
-  | Float16 =>
-    quote {atom-float(magic cast(float16, float, magic cast(&a, float16, unquote {x})))}
-  | Float32 =>
-    quote {atom(show-float32(magic cast(&a, float32, unquote {x})))}
-  | Float64 =>
-    quote {atom(show-float64(magic cast(&a, float64, unquote {x})))}
-  | Void =>
-    quote {atom-N("void")}
-  | Rune =>
-    quote {
-      _literal-doc(
-        join::[
-          atom-N("`"),
-          atom-rune(magic cast(&a, rune, unquote {x})),
-          atom-N("`"),
-        ],
-        unquote {enable-ansi},
-      )
-    }
-  | Binary =>
-    quote {
-      _literal-doc(
-        join::[
-          atom-N("\""),
-          atom-N(magic cast(&a, text, unquote {x})),
-          atom-N("\""),
-        ],
-        unquote {enable-ansi},
-      )
-    }
-  | Wrapper(t) =>
-    unpack-type t = t;
-    quote {
-      let x-unwrapped: &t = cast-inline<&a, &t>(unquote {x});
-      unquote {to-doc<t>(quote {x-unwrapped}, enable-ansi)}
-    }
-  | Vector(t) =>
-    unpack-type t = t;
-    quote {
-      let x: &vector(t) = cast-inline<&a, &vector(t)>(unquote {x});
-      unquote {_vector-doc<t>(quote {x}, enable-ansi)}
-    }
-  | Array(t) =>
-    unpack-type t = t;
-    quote {
-      let x: &array(t) = cast-inline<&a, &array(t)>(unquote {x});
-      unquote {_array-doc<t>(quote {x}, enable-ansi)}
-    }
-  | Noema(t) =>
-    unpack-type t = t;
-    quote {
-      let x-unwrapped: &t = cast-inline<&a, &t>(unquote {x});
-      unquote {to-doc<t>(quote {x-unwrapped}, enable-ansi)}
-    }
-  | Box-T(t) =>
-    unpack-type t = t;
-    quote {
-      let x-unwrapped: &t = cast-inline<&a, &t>(unquote {x});
-      unquote {to-doc<t>(quote {x-unwrapped}, enable-ansi)}
-    }
-  | Pointer =>
-    quote {atom-int(magic cast(&a, int, unquote {x}))}
-  | _ =>
-    quote {_literal-doc(atom-N("_"), unquote {enable-ansi})}
   }
 }
 
-inline-meta derive<a>()[
+define-meta derive<a>()[
   max-ribbon-width: 'int := quote {50},
   enable-ansi: 'bool := quote {True},
 ] -> 'show(a) {
@@ -355,7 +357,7 @@ inline-meta derive<a>()[
     Show{
       render := {
         (x) => {
-          pin d = unquote {to-doc(quote {x}, enable-ansi)};
+          pin d = to-doc(x, unquote {enable-ansi});
           show-doc(d, unquote {max-ribbon-width})
         }
       },

@@ -3,7 +3,7 @@ data bool {
 | True
 }
 
-inline-meta and(b1: 'bool, b2: 'bool) -> 'bool {
+define-meta and(b1: 'bool, b2: 'bool) -> 'bool {
   quote {
     let b1 = unquote {b1};
     if b1 {
@@ -14,7 +14,7 @@ inline-meta and(b1: 'bool, b2: 'bool) -> 'bool {
   }
 }
 
-inline-meta or(b1: 'bool, b2: 'bool) -> 'bool {
+define-meta or(b1: 'bool, b2: 'bool) -> 'bool {
   quote {
     let b1 = unquote {b1};
     if b1 {

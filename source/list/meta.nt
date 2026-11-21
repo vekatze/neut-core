@@ -6,7 +6,7 @@ import {
   this::unit {Unit},
 }
 
-inline-meta length<a>(xs: list(a)) -> int {
+define-meta length<a>(xs: list(a)) -> int {
   match xs {
   | Nil =>
     0
@@ -15,7 +15,7 @@ inline-meta length<a>(xs: list(a)) -> int {
   }
 }
 
-inline-meta is-empty<a>(xs: list(a)) -> bool {
+define-meta is-empty<a>(xs: list(a)) -> bool {
   match xs {
   | Nil =>
     True
@@ -24,7 +24,7 @@ inline-meta is-empty<a>(xs: list(a)) -> bool {
   }
 }
 
-inline-meta fold-left<a, b>(acc: b, xs: list(a), !f: (b, a) -> b) -> b {
+define-meta fold-left<a, b>(acc: b, xs: list(a), !f: (b, a) -> b) -> b {
   match xs {
   | Nil =>
     acc
@@ -33,7 +33,7 @@ inline-meta fold-left<a, b>(acc: b, xs: list(a), !f: (b, a) -> b) -> b {
   }
 }
 
-inline-meta fold-right<a, b>(xs: list(a), acc: b, !f: (a, b) -> b) -> b {
+define-meta fold-right<a, b>(xs: list(a), acc: b, !f: (a, b) -> b) -> b {
   match xs {
   | Nil =>
     acc
@@ -42,7 +42,7 @@ inline-meta fold-right<a, b>(xs: list(a), acc: b, !f: (a, b) -> b) -> b {
   }
 }
 
-inline-meta for-each<a, b>(xs: list(a), !f: (a) -> b) -> list(b) {
+define-meta for-each<a, b>(xs: list(a), !f: (a) -> b) -> list(b) {
   match xs {
   | Nil =>
     Nil
@@ -51,7 +51,7 @@ inline-meta for-each<a, b>(xs: list(a), !f: (a) -> b) -> list(b) {
   }
 }
 
-inline-meta append<a>(xs: list(a), ys: list(a)) -> list(a) {
+define-meta append<a>(xs: list(a), ys: list(a)) -> list(a) {
   match xs {
   | Nil =>
     ys
@@ -60,17 +60,17 @@ inline-meta append<a>(xs: list(a), ys: list(a)) -> list(a) {
   }
 }
 
-inline-meta concat<a>(xss: list(list(a))) -> list(a) {
+define-meta concat<a>(xss: list(list(a))) -> list(a) {
   fold-right(xss, Nil, exact append)
 }
 
-inline-meta reverse<a>(xs: list(a)) -> list(a) {
+define-meta reverse<a>(xs: list(a)) -> list(a) {
   fold-left(Nil, xs, (acc, x) => {
     Cons(x, acc)
   })
 }
 
-inline-meta any<a>(xs: list(a), !pred: (a) -> bool) -> bool {
+define-meta any<a>(xs: list(a), !pred: (a) -> bool) -> bool {
   match xs {
   | Nil =>
     False
@@ -83,7 +83,7 @@ inline-meta any<a>(xs: list(a), !pred: (a) -> bool) -> bool {
   }
 }
 
-inline-meta all<a>(xs: list(a), !pred: (a) -> bool) -> bool {
+define-meta all<a>(xs: list(a), !pred: (a) -> bool) -> bool {
   match xs {
   | Nil =>
     True
@@ -96,7 +96,7 @@ inline-meta all<a>(xs: list(a), !pred: (a) -> bool) -> bool {
   }
 }
 
-inline-meta find<a>(xs: list(a), !pred: (a) -> bool) -> ?a {
+define-meta find<a>(xs: list(a), !pred: (a) -> bool) -> ?a {
   match xs {
   | Nil =>
     Left(Unit)
@@ -109,7 +109,7 @@ inline-meta find<a>(xs: list(a), !pred: (a) -> bool) -> ?a {
   }
 }
 
-inline-meta nth<a>(xs: list(a), index: int) -> ?a {
+define-meta nth<a>(xs: list(a), index: int) -> ?a {
   match xs {
   | Nil =>
     Left(Unit)
@@ -122,7 +122,7 @@ inline-meta nth<a>(xs: list(a), index: int) -> ?a {
   }
 }
 
-inline-meta zip<a, b>(xs: list(a), ys: list(b)) -> list(pair(a, b)) {
+define-meta zip<a, b>(xs: list(a), ys: list(b)) -> list(pair(a, b)) {
   match xs, ys {
   | Cons(x, xs), Cons(y, ys) =>
     Cons(Pair(x, y), zip(xs, ys))
@@ -131,7 +131,7 @@ inline-meta zip<a, b>(xs: list(a), ys: list(b)) -> list(pair(a, b)) {
   }
 }
 
-inline-meta zip-with<a, b, c>(xs: list(a), ys: list(b), !f: (a, b) -> c) -> list(c) {
+define-meta zip-with<a, b, c>(xs: list(a), ys: list(b), !f: (a, b) -> c) -> list(c) {
   match xs, ys {
   | Cons(x, xs), Cons(y, ys) =>
     Cons(f(x, y), zip-with(xs, ys, f))

@@ -12,7 +12,7 @@ import {
   this::file.descriptor {close, descriptor, to-c-int},
   this::file.descriptor.unsafe {from-c-int},
   this::list {Cons, List, fold-left-with-index, for-each, for-each-N, length, list},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {free, load-c-int, store-int},
   this::pointer {extract, null-pointer, shift},
   this::process._posix {* as _posix},
@@ -91,7 +91,7 @@ define wait(pid: c-pid) ->> system(process-status) {
 
 define _make-argv(xs: list(pointer)) -> pointer {
   let len on xs = length(xs);
-  let ptr = malloc(to-c-size(mul-int(this::word::size, len)));
+  let ptr = malloc(get-allocation-size{base-size := 0, element-size := this::word::size, count := len});
   fold-left-with-index(Unit, xs, (_, x, i) => {
     store-int(extract(x), shift(ptr, mul-int(this::word::size, i)))
   });

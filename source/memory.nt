@@ -1,5 +1,10 @@
 import {
-  this::c-size {c-size},
+  this::bool {all, any},
+  this::c-size {c-size, to-c-size},
+}
+
+foreign {
+  llvm.trap() -> void,
 }
 
 inline malloc(size: c-size) -> pointer {
@@ -12,4 +17,33 @@ inline malloc-opaque(size: c-size) -> pointer {
 
 inline calloc(count: c-size, size: c-size) -> pointer {
   magic calloc(count, size)
+}
+
+constant _max-allocation-size: int {
+  introspect target-arch {
+  | wasm32 =>
+    2147483647
+  | default =>
+    9223372036854775807
+  }
+}
+
+inline get-allocation-size(base-size: int, element-size: int, count: int) -> c-size {
+  let fits =
+    all::[
+      le-int(0, base-size),
+      le-int(base-size, _max-allocation-size),
+      le-int(0, element-size),
+      le-int(0, count),
+      any::[
+        eq-int(element-size, 0),
+        le-int(count, div-int(sub-int(_max-allocation-size, base-size), element-size)),
+      ],
+    ];
+  if fits {
+    to-c-size(add-int(base-size, mul-int(element-size, count)))
+  } else {
+    let _ = magic external llvm.trap();
+    to-c-size(0)
+  }
 }

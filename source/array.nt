@@ -1,10 +1,10 @@
 import {
   this::bool {False, True, and, bool},
-  this::c-size {to-c-size},
+  this::c-size {c-size, to-c-size},
   this::either {Right, none},
   this::int {abs-int, max-int, min-int},
   this::list {Cons, Nil, list},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {free, load-address-int, load-pointer, memcpy, memmove, realloc, store-address-int, store-pointer},
   this::pair {Pair, pair},
   this::pointer {null-pointer, shift},
@@ -25,8 +25,8 @@ inline _header-size() -> int {
   mul-int(this::pointer::size, 5)
 }
 
-inline _allocation-size(capacity: int, stride: int) -> int {
-  add-int(_header-size(), mul-int(stride, capacity))
+inline _allocation-size(capacity: int, stride: int) -> c-size {
+  get-allocation-size{base-size := _header-size(), element-size := stride, count := capacity}
 }
 
 inline _inline-buffer-ptr(array-ptr: pointer) -> pointer {
@@ -135,7 +135,7 @@ inline _set-to<a>(xs: &array(a), to: int) -> unit {
 
 define _make-raw<a>(capacity: int, initial-cursor: int, elem-type: type, stride: int) -> array(a) {
   let stride = max-int(stride, 0);
-  let array-ptr = malloc(to-c-size(_allocation-size(capacity, stride)));
+  let array-ptr = malloc(_allocation-size(capacity, stride));
   let buffer-ptr = _inline-buffer-ptr(array-ptr);
   let word-size = this::pointer::size;
   store-address-int(capacity, array-ptr);
@@ -231,7 +231,7 @@ define _extend-front<a>(xs: array(a)) -> array(a) {
   let growth-base = max-int(old-capacity, 1);
   let new-capacity = mul-int(growth-base, _extend-factor);
   let array-ptr = cast<array(a), pointer>(xs);
-  let new-array-ptr = realloc(array-ptr, to-c-size(_allocation-size(new-capacity, stride)));
+  let new-array-ptr = realloc(array-ptr, _allocation-size(new-capacity, stride));
   let new-buffer-ptr = _inline-buffer-ptr(new-array-ptr);
   let new-head-ptr = shift(new-buffer-ptr, mul-int(stride, growth-base));
   memmove(new-head-ptr, new-buffer-ptr, mul-int(stride, old-capacity));
@@ -251,7 +251,7 @@ define _extend-back<a>(xs: array(a)) -> array(a) {
   let current-capacity = max-int(old-capacity, 1);
   let new-capacity = mul-int(current-capacity, _extend-factor);
   let array-ptr = cast<array(a), pointer>(xs);
-  let new-array-ptr = realloc(array-ptr, to-c-size(_allocation-size(new-capacity, stride)));
+  let new-array-ptr = realloc(array-ptr, _allocation-size(new-capacity, stride));
   let new-buffer-ptr = _inline-buffer-ptr(new-array-ptr);
   let xs = cast<pointer, array(a)>(new-array-ptr);
   let _ on xs = {

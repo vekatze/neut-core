@@ -1,11 +1,11 @@
 import {
   this::bool {bool},
-  this::c-size {to-c-size},
+  this::c-size {c-size},
   this::control {discard},
   this::either {Right, none},
   this::int {max-int, min-int},
   this::list {Cons, Nil, fold-left-N, list},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {free, load-address-int, load-int, load-int8, load-pointer, memcpy, store-address-int, store-int8, store-pointer},
   this::pointer {shift},
   this::unit {Unit, unit},
@@ -21,6 +21,10 @@ inline _content-pointer-offset() -> int {
 
 inline _header-size() -> int {
   mul-int(this::pointer::size, 3)
+}
+
+inline _allocation-size(len: int) -> c-size {
+  get-allocation-size{base-size := _header-size(), element-size := 1, count := len}
 }
 
 inline _initialize-header(base-pointer: pointer, len: int) -> pointer {
@@ -40,7 +44,7 @@ resource-actual binary {
     let from = load-address-int(source-pointer);
     let to = load-address-int(shift(source-pointer, u));
     let length = sub-int(to, from);
-    let target-pointer = malloc(to-c-size(add-int(length, _header-size())));
+    let target-pointer = malloc(_allocation-size(length));
     let target-content-pointer = _initialize-header(target-pointer, length);
     let source-content-pointer = load-pointer(shift(source-pointer, _content-pointer-offset()));
     memcpy(target-content-pointer, shift(source-content-pointer, from), length);
@@ -83,7 +87,7 @@ inline with-slice<a>(xs: &binary, start: int, size: int, f: (&binary) -> ^a) -> 
 
 define allocate(len: int) -> binary {
   let len = max-int(0, len);
-  let base-pointer = malloc(to-c-size(add-int(len, _header-size())));
+  let base-pointer = malloc(_allocation-size(len));
   let content-pointer = _initialize-header(base-pointer, len);
   define store-values(index: int) -> unit {
     if ge-int(index, len) {
@@ -99,7 +103,7 @@ define allocate(len: int) -> binary {
 
 define from-list(xs: list(int8)) -> binary {
   let len on xs = this::list::length(xs);
-  let base-pointer = malloc(to-c-size(add-int(len, _header-size())));
+  let base-pointer = malloc(_allocation-size(len));
   let content-pointer = _initialize-header(base-pointer, len);
   define store-values(values: list(int8), index: int) -> unit {
     match values {
@@ -130,8 +134,8 @@ define replicate(t: &binary, n: int) -> binary {
     allocate(0)
   } else {
     let base-len = length(t);
+    let new-binary = malloc(get-allocation-size{base-size := _header-size(), element-size := base-len, count := n});
     let len = mul-int(n, base-len);
-    let new-binary = malloc(to-c-size(add-int(len, _header-size())));
     let content-ptr = _initialize-header(new-binary, len);
     define go(count: int, t: &binary) -> unit {
       if ge-int(count, n) {
@@ -153,7 +157,7 @@ define join(xs: list(binary)) -> binary {
     fold-left-N(0, xs, (acc, x) => {
       add-int(acc, length(x))
     });
-  let new-binary = malloc(to-c-size(add-int(len, _header-size())));
+  let new-binary = malloc(_allocation-size(len));
   let content-ptr = _initialize-header(new-binary, len);
   define go(offset: int, xs: list(binary)) -> unit {
     match xs {
@@ -177,7 +181,7 @@ define join-N(xs: &list(binary)) -> binary {
     fold-left-N(0, xs, (acc, x) => {
       add-int(acc, length(x))
     });
-  let new-binary = malloc(to-c-size(add-int(len, _header-size())));
+  let new-binary = malloc(_allocation-size(len));
   let content-ptr = _initialize-header(new-binary, len);
   define go(offset: int, xs: &list(binary)) -> unit {
     case xs {
@@ -208,7 +212,7 @@ define append(t1: &binary, t2: &binary) -> binary {
   let new-len = add-int(len1, len2);
   let content1 = load-pointer(shift(p1, _content-pointer-offset()));
   let content2 = load-pointer(shift(p2, _content-pointer-offset()));
-  let new-binary = malloc(to-c-size(add-int(new-len, _header-size())));
+  let new-binary = malloc(_allocation-size(new-len));
   let str-pointer = _initialize-header(new-binary, new-len);
   define store-values(target-pointer: pointer, content-array: pointer, current-index: int, array-length: int) -> unit {
     if eq-int(current-index, array-length) {
@@ -260,7 +264,7 @@ define drop-N(t: &binary, offset: int) -> binary {
   let orig-size = length(t);
   let offset = min-int(max-int(0, offset), orig-size);
   let new-size = sub-int(orig-size, offset);
-  let new-ptr = malloc(to-c-size(add-int(new-size, _header-size())));
+  let new-ptr = malloc(_allocation-size(new-size));
   let new-content-ptr = _initialize-header(new-ptr, new-size);
   let content-ptr = shift(content-ptr, offset);
   memcpy(new-content-ptr, content-ptr, new-size);
@@ -270,7 +274,7 @@ define drop-N(t: &binary, offset: int) -> binary {
 define take-N(t: &binary, offset: int) -> binary {
   let len = length(t);
   let new-size = min-int(max-int(0, offset), len);
-  let new-ptr = malloc(to-c-size(add-int(new-size, _header-size())));
+  let new-ptr = malloc(_allocation-size(new-size));
   let new-content-ptr = _initialize-header(new-ptr, new-size);
   let content-ptr = _get-content-pointer(t);
   memcpy(new-content-ptr, content-ptr, new-size);
@@ -283,7 +287,7 @@ define slice-N(t: &binary, start: int, size: int) -> binary {
   let size = max-int(size, 0);
   let new-size = min-int(size, sub-int(len, start));
   let content-ptr = _get-content-pointer(t);
-  let new-ptr = malloc(to-c-size(add-int(new-size, _header-size())));
+  let new-ptr = malloc(_allocation-size(new-size));
   let new-content-ptr = _initialize-header(new-ptr, new-size);
   memcpy(new-content-ptr, shift(content-ptr, start), new-size);
   cast<pointer, binary>(new-ptr)
@@ -316,8 +320,8 @@ define intercalate-N(xs: &list(binary), sep: &binary) -> binary {
     });
   let xs-len = this::list::length(xs);
   let sep-num = max-int(0, sub-int(xs-len, 1));
+  let new-binary = malloc(get-allocation-size{base-size := add-int(_header-size(), base-len), element-size := length(sep), count := sep-num});
   let len = add-int(base-len, mul-int(length(sep), sep-num));
-  let new-binary = malloc(to-c-size(add-int(len, _header-size())));
   let content-ptr = _initialize-header(new-binary, len);
   define go(offset: int, xs: &list(binary)) -> unit {
     case xs {
@@ -358,8 +362,9 @@ define intercalate-vector-N(xs: &vector(binary), sep: &binary) -> binary {
     this::vector::fold-left-N(0, xs, (acc, x, _) => {
       add-int(acc, length(x))
     });
-  let len = add-int(base-len, mul-int(length(sep), max-int(0, sub-int(count, 1))));
-  let new-binary = malloc(to-c-size(add-int(len, _header-size())));
+  let sep-num = max-int(0, sub-int(count, 1));
+  let new-binary = malloc(get-allocation-size{base-size := add-int(_header-size(), base-len), element-size := length(sep), count := sep-num});
+  let len = add-int(base-len, mul-int(length(sep), sep-num));
   let content-ptr = _initialize-header(new-binary, len);
   let sep-ptr = _get-content-pointer(sep);
   let sep-len = length(sep);

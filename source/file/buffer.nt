@@ -1,11 +1,11 @@
 import {
   this::bool,
   this::c-int {C-Int},
-  this::c-size {to-c-size},
+  this::c-size {c-size, from-c-size},
   this::either {Right},
   this::file.descriptor {descriptor, to-c-int},
   this::file.descriptor.unsafe {from-c-int, write-all},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {free, load-int, memcpy, store-int},
   this::pointer {shift},
   this::system {system},
@@ -13,9 +13,8 @@ import {
   this::word,
 }
 
-inline _get-pointer-size-from-capacity(capacity: int) -> int {
-  let u = this::word::size;
-  add-int(capacity, mul-int(u, 3))
+inline _get-pointer-size-from-capacity(capacity: int) -> c-size {
+  get-allocation-size{base-size := mul-int(this::word::size, 3), element-size := 1, count := capacity}
 }
 
 // internal representation: (current-size, capacity, descriptor, byte-0, byte-1, ..., byte-n)
@@ -27,8 +26,8 @@ resource-actual _buffer-internal {
     let u = this::word::size;
     let capacity = load-int(shift(source-pointer, u));
     let pointer-size = _get-pointer-size-from-capacity(capacity);
-    let new-pointer = malloc(to-c-size(pointer-size));
-    memcpy(new-pointer, source-pointer, pointer-size);
+    let new-pointer = malloc(pointer-size);
+    memcpy(new-pointer, source-pointer, from-c-size(pointer-size));
     new-pointer
   },
   -1,
@@ -47,7 +46,7 @@ define make-buffer(d: descriptor, capacity: int) -> buffer {
     };
   let word-size = this::word::size;
   let pointer-size = _get-pointer-size-from-capacity(capacity);
-  let buffer-ptr = malloc(to-c-size(pointer-size));
+  let buffer-ptr = malloc(pointer-size);
   store-int(0, buffer-ptr);
   store-int(capacity, shift(buffer-ptr, word-size));
   let c = to-c-int(d);

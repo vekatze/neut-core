@@ -1,6 +1,6 @@
 import {
-  this::c-size {c-size, from-c-size, to-c-size},
-  this::memory {malloc},
+  this::c-size {c-size, from-c-size},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {free, memcpy, store-address-int, store-int8, store-pointer},
   this::pointer {shift},
   this::string {byte-length, string},
@@ -27,9 +27,9 @@ resource-actual c-string {
     free(ptr)
   },
   (ptr: pointer, _: pointer) => {
-    let total = add-int(_length-c-string(ptr), 1);
-    let new-ptr = malloc(to-c-size(total));
-    memcpy(new-ptr, ptr, total);
+    let size = get-allocation-size{base-size := 1, element-size := 1, count := _length-c-string(ptr)};
+    let new-ptr = malloc(size);
+    memcpy(new-ptr, ptr, from-c-size(size));
     new-ptr
   },
   -1,
@@ -41,7 +41,7 @@ define length(s: &c-string) -> int {
 
 define from-string(t: &string) -> c-string {
   let len = byte-length(t);
-  let new-ptr = malloc(to-c-size(add-int(len, 1)));
+  let new-ptr = malloc(get-allocation-size{base-size := 1, element-size := 1, count := len});
   let src-ptr = this::string.pointer::get-content-pointer(t);
   memcpy(new-ptr, src-ptr, len);
   store-int8(0, shift(new-ptr, len));
@@ -53,7 +53,7 @@ define to-string(s: &c-string) -> string {
   let u2 = mul-int(u, 2);
   let u3 = mul-int(u, 3);
   let len = length(s);
-  let new-ptr = malloc(to-c-size(add-int(len, u3)));
+  let new-ptr = malloc(get-allocation-size{base-size := u3, element-size := 1, count := len});
   store-address-int(0, new-ptr);
   store-address-int(len, shift(new-ptr, u));
   let content-ptr = shift(new-ptr, u3);

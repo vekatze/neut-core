@@ -6,7 +6,7 @@ import {
   this::c-size {c-size, to-c-size},
   this::either {Right, none},
   this::list {Cons, List, Nil, list},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {load-int8, memcpy, store-address-int, store-pointer},
   this::pair {Pair, pair},
   this::pointer {shift},
@@ -351,7 +351,7 @@ define format(fmt: &string, args: list(string)) -> string {
   let limit = byte-length(fmt);
   let size on args = _format-size(fmt, limit, 0, args, 0);
   let u = this::pointer::size;
-  let base = malloc(to-c-size(add-int(size, mul-int(u, 3))));
+  let base = malloc(get-allocation-size{base-size := mul-int(u, 3), element-size := 1, count := size});
   store-address-int(0, base);
   store-address-int(size, shift(base, u));
   let content-ptr = shift(base, mul-int(u, 3));
@@ -390,7 +390,7 @@ define pack(xs: &list(rune)) -> string {
   let u = this::pointer::size;
   let u2 = mul-int(u, 2);
   let u3 = mul-int(u, 3);
-  let new-string = malloc(to-c-size(add-int(len, u3)));
+  let new-string = malloc(get-allocation-size{base-size := u3, element-size := 1, count := len});
   store-address-int(0, new-string);
   store-address-int(len, shift(new-string, u));
   let content-ptr = shift(new-string, u3);

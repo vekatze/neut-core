@@ -2,13 +2,13 @@ import {
   this::binary,
   this::bool {False, True, and, bool, or},
   this::c-int {c-int, from-c-int},
-  this::c-size {c-size, from-c-size, to-c-size},
+  this::c-size {c-size, from-c-size},
   this::c-string {c-string, from-string, to-string},
   this::debug {panic},
   this::either {Right, none},
   this::int.show {show-int64},
   this::list {List},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {store-address-int, store-pointer},
   this::pointer {is-null-pointer, null-pointer, shift},
   this::string {format, string, take},
@@ -180,7 +180,7 @@ define _zeropad(x: int, format-string: &string) -> string {
   let u = this::pointer::size;
   let u2 = mul-int(u, 2);
   let u3 = mul-int(u, 3);
-  let ptr = malloc(to-c-size(add-int(size, add-int(1, u3))));
+  let ptr = malloc(get-allocation-size{base-size := add-int(1, u3), element-size := 1, count := size});
   store-address-int(0, ptr);
   store-address-int(size, shift(ptr, u));
   let buffer = shift(ptr, u3);

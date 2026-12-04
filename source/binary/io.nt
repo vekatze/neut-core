@@ -9,7 +9,7 @@ import {
   this::file.descriptor.unsafe {write-all},
   this::int.show {show-int},
   this::list {List},
-  this::memory {malloc},
+  this::memory {get-allocation-size, malloc},
   this::memory.unsafe {load-pointer, realloc, store-address-int, store-pointer},
   this::pointer {extract, shift},
   this::string {format},
@@ -48,8 +48,7 @@ define _read-inner(
     _read-inner@(data-source, base-ptr, next-length, buffer-size)
   } else {
     let new-buffer-size = mul-int(buffer-size, 2);
-    let new-size = add-int(u3, new-buffer-size);
-    let new-base-ptr = realloc(base-ptr, to-c-size(new-size));
+    let new-base-ptr = realloc(base-ptr, get-allocation-size{base-size := u3, element-size := 1, count := new-buffer-size});
     if eq-int(extract(new-base-ptr), 0) {
       report-system-error@()
     } else {
@@ -69,8 +68,7 @@ define read(from: descriptor, initial-buffer-size: int) ->> system(binary) {
     let u = this::pointer::size;
     let u2 = mul-int(u, 2);
     let u3 = mul-int(u, 3);
-    let ptr-size = add-int(u3, initial-buffer-size);
-    let ptr = malloc(to-c-size(ptr-size));
+    let ptr = malloc(get-allocation-size{base-size := u3, element-size := 1, count := initial-buffer-size});
     store-address-int(0, ptr);
     store-pointer(shift(ptr, u3), shift(ptr, u2));
     _read-inner@(from, ptr, 0, initial-buffer-size)

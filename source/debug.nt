@@ -2,12 +2,12 @@ import {
   this::bool {bool},
   this::process {exit},
   this::string {string},
-  this::string.io {print},
+  this::string.io {print-stderr},
   this::unit {Unit, unit},
 }
 
 define panic<a>(t: &string) -> a {
-  print(t);
+  print-stderr(t);
   exit(1)
 }
 

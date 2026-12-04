@@ -3,7 +3,7 @@ import {
   this::binary.io,
   this::bool,
   this::either {Left, Right},
-  this::file.descriptor {descriptor, stdin, stdout},
+  this::file.descriptor {descriptor, stderr, stdin, stdout},
   this::string {byte-length, string, to-binary},
   this::string.pointer {get-content-pointer},
   this::system {report-system-error, system},
@@ -41,6 +41,24 @@ define print(t: &string) -> unit {
 
 define print-line(t: &string) -> unit {
   match write-line@(stdout, t) {
+  | Left(_) =>
+    Unit
+  | Right(_) =>
+    Unit
+  }
+}
+
+define print-stderr(t: &string) -> unit {
+  match write@(stderr, t) {
+  | Left(_) =>
+    Unit
+  | Right(_) =>
+    Unit
+  }
+}
+
+define print-stderr-line(t: &string) -> unit {
+  match write-line@(stderr, t) {
   | Left(_) =>
     Unit
   | Right(_) =>

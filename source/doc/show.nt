@@ -49,7 +49,7 @@ data _doc-kit {
 define _set-mode(k: &_doc-kit, m: _mode) -> unit {
   tie _Doc-Kit{layout-mode-cell} = k;
   this::cell::mutate(layout-mode-cell, (_) => {
-    lift {m}
+    m
   });
 }
 
@@ -66,7 +66,7 @@ define _get-indentation(k: &_doc-kit) -> int {
 define _set-indentation(k: &_doc-kit, x: int) -> unit {
   tie _Doc-Kit{indentation-cell} = k;
   this::cell::mutate(indentation-cell, (_) => {
-    lift {x}
+    x
   });
 }
 
@@ -83,7 +83,7 @@ define _get-column(k: &_doc-kit) -> int {
 define _set-column(k: &_doc-kit, x: int) -> unit {
   tie _Doc-Kit{column-cell} = k;
   this::cell::mutate(column-cell, (_) => {
-    lift {x}
+    x
   });
 }
 
@@ -219,9 +219,9 @@ define _layout(k: &_doc-kit, target: &doc) -> string {
 }
 
 define show-doc(target: &doc, max-ribbon-width: int) -> string {
-  let column-cell = make-cell(lift {0});
-  let indentation-cell = make-cell(lift {0});
-  let mode-cell = make-cell(lift {_Horizontal});
+  let column-cell = make-cell(0);
+  let indentation-cell = make-cell(0);
+  let mode-cell = make-cell(_Horizontal);
   pin k = _Doc-Kit(max-ribbon-width, column-cell, indentation-cell, mode-cell);
   _layout(k, target)
 }

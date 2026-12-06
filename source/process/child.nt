@@ -334,11 +334,11 @@ define run(
   let reader = from-c-int(reader);
   let error-reader = from-c-int(error-reader);
   let feeding =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _feed@(writer, input)
     });
   let error-draining =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _drain@(error-reader, stderr-initial-buffer-size)
     });
   let stdout-string = _drain@(reader, stdout-initial-buffer-size);

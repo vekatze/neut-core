@@ -40,8 +40,8 @@ define _expect-parse-int(label: &string, source: &string, start: int, size: int,
       match parse-int@(slice) {
       | Left(_) =>
         panic(label)
-      | Right(actual) =>
-        assert(label, eq-int(actual, expected))
+      | Right(found) =>
+        assert(label, eq-int(found, expected))
       }
     }
   })

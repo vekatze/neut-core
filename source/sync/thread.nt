@@ -43,7 +43,7 @@ inline _get-finished-flag-ptr(addr: pointer) -> pointer {
 
 nominal {
   define _await-and-write-result(addr: pointer) -> unit,
-  resource _thread-inner,
+  resource sync _thread-inner,
   data thread(_: type),
   define join<a>(e: thread(a)) -> a,
 }
@@ -52,7 +52,7 @@ data thread(_: type) {
 | _Thread(_thread-inner)
 }
 
-resource _thread-inner {
+resource sync _thread-inner {
   (addr: pointer, _: int) => {
     let u = this::word::size;
     unpack-type elem-type = cast<int, type>(load-int(shift(addr, u)));
@@ -109,7 +109,7 @@ define _await-and-write-result(addr: pointer) -> unit {
 }
 
 // (thread-id, result-type, result-value, mutex, finished-flag): thread(result-type)
-define spawn<a>(f: () -> a) -> thread(a) {
+define spawn<a>(f: sync () -> a) -> thread(a) {
   let thread-func =
     () => {
       thread-exit(cast<a, pointer>(f()))

@@ -26,7 +26,7 @@ import {
 }
 
 nominal {
-  resource-actual _vector-internal,
+  resource actual sync _vector-internal,
 }
 
 // (capacity: int, from: int, to: int, elem-type: type, ptr-to-buffer: pointer)
@@ -190,7 +190,7 @@ define _free-vector<a>(xs: &vector(a)) -> unit {
 }
 
 // (capacity: int, from: int, to: int, elem-type: type, ptr-to-buffer: pointer)
-resource-actual _vector-internal {
+resource actual sync _vector-internal {
   (xs: pointer, _: int) => {
     let xs = cast-inline<pointer, &vector(pointer)>(xs);
     let len = length(xs);

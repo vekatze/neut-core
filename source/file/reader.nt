@@ -36,7 +36,7 @@ inline _block-size(capacity: int) -> c-size {
   get-allocation-size{base-size := _header-size(), element-size := 1, count := capacity}
 }
 
-resource-actual _reader-internal {
+resource actual _reader-internal {
   (x: pointer, _: int) => {
     free(x)
   },

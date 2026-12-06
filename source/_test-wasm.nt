@@ -16,7 +16,6 @@ import {
   this::int.io {print-int-line},
   this::int.parse,
   this::int.show {show-int64},
-  this::layer {axiom-T},
   this::list {Cons, Nil, list},
   this::list.meta,
   this::pair {Pair, pair},
@@ -155,12 +154,12 @@ define use-text(t: text) -> unit {
 }
 
 define with-cell(i: int) -> int {
-  let c = this::cell::make-cell(lift {i});
+  let c = this::cell::make-cell(i);
   let _ on c =
     this::cell::mutate(c, (x) => {
-      lift {add-int(axiom-T(x), 1)}
+      add-int(x, 1)
     });
-  axiom-T(this::cell::extract(c))
+  this::cell::extract(c)
 }
 
 template sample<a>() -> int {

@@ -5,7 +5,6 @@ import {
   this::cell {cell, clone, extract, make-cell, mutate},
   this::debug {assert, panic},
   this::either {Left, Right},
-  this::layer {axiom-T},
   this::list {Cons, Nil, list},
   this::pair {Pair},
   this::string {string},
@@ -114,8 +113,8 @@ define _expect-item(label: &string, xs: &array(item), index: int, expected: int)
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    assert(label, eq-int(_item-code-N(actual), expected))
+  | Right(found) =>
+    assert(label, eq-int(_item-code-N(found), expected))
   }
 }
 
@@ -123,8 +122,8 @@ define _expect-complex(label: &string, xs: &array(complex-item), index: int, exp
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    assert(label, eq-int(_complex-code-N(actual), expected))
+  | Right(found) =>
+    assert(label, eq-int(_complex-code-N(found), expected))
   }
 }
 
@@ -132,8 +131,8 @@ define _expect-cell(label: &string, xs: &array(cell(int)), index: int, expected:
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    assert(label, eq-int(clone(actual), expected))
+  | Right(found) =>
+    assert(label, eq-int(clone(found), expected))
   }
 }
 
@@ -141,9 +140,9 @@ define _mutate-cell-at(label: &string, xs: &array(cell(int)), index: int, delta:
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    mutate(actual, (x) => {
-      lift {add-int(axiom-T(x), delta)}
+  | Right(found) =>
+    mutate(found, (x) => {
+      add-int(x, delta)
     })
   }
 }
@@ -161,8 +160,8 @@ define _clone-at(label: &string, xs: &array(item), index: int) -> item {
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    case actual {
+  | Right(found) =>
+    case found {
     | Foo(n) =>
       Foo(*n)
     | Bar(b) =>
@@ -175,8 +174,8 @@ define _clone-complex-at(label: &string, xs: &array(complex-item), index: int) -
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    case actual {
+  | Right(found) =>
+    case found {
     | Wide(+p1, +it, +p2, b, n) =>
       case p1 {
       | Point(x1, y1) =>
@@ -344,10 +343,10 @@ define _test-complex-array() -> unit {
 
 define _test-cell-array() -> unit {
   let xs: array(cell(int)) = make(-1);
-  let xs = push-front(xs, ~make-cell(lift {20}));
-  let xs = push-front(xs, ~make-cell(lift {10}));
-  let xs = push-back(xs, ~make-cell(lift {30}));
-  let xs = push-back(xs, ~make-cell(lift {40}));
+  let xs = push-front(xs, ~make-cell(20));
+  let xs = push-front(xs, ~make-cell(10));
+  let xs = push-back(xs, ~make-cell(30));
+  let xs = push-back(xs, ~make-cell(40));
   let _ on !xs = {
     assert("array::cell: length\n", eq-int(length(xs), 4));
     _expect-cell("array::cell: front\n", xs, 0, 10);
@@ -369,12 +368,12 @@ define _test-cell-array() -> unit {
   | Left(_) =>
     panic("array::cell: pop-front\n")
   | Right(Pair(front, rest)) =>
-    assert("array::cell: pop-front value\n", eq-int(axiom-T(extract(front)), 110));
+    assert("array::cell: pop-front value\n", eq-int(extract(front), 110));
     match pop-back@(rest) {
     | Left(_) =>
       panic("array::cell: pop-back\n")
     | Right(Pair(rest, back)) =>
-      assert("array::cell: pop-back value\n", eq-int(axiom-T(extract(back)), 35));
+      assert("array::cell: pop-back value\n", eq-int(extract(back), 35));
       let _ on rest = {
         assert("array::cell: pop length\n", eq-int(length(rest), 2));
         _expect-cell("array::cell: pop remaining 0\n", rest, 0, 1020);
@@ -401,11 +400,11 @@ define _test-set() -> unit {
   _expect-item("array::put: middle overwritten\n", xs, 1, 22);
   _expect-item("array::put: out-of-range ignored\n", xs, 2, 3);
   let cs: array(cell(int)) = make(0);
-  let cs = push-back(cs, ~make-cell(lift {10}));
-  let cs = push-back(cs, ~make-cell(lift {20}));
-  let cs = put::(cs, 1, make-cell(lift {99}));
-  let cs = put::(cs, 4, make-cell(lift {77}));
-  pin cs = put::(cs, 0, make-cell(lift {42}));
+  let cs = push-back(cs, ~make-cell(10));
+  let cs = push-back(cs, ~make-cell(20));
+  let cs = put::(cs, 1, make-cell(99));
+  let cs = put::(cs, 4, make-cell(77));
+  pin cs = put::(cs, 0, make-cell(42));
   assert("array::set: cell: length\n", eq-int(length(cs), 2));
   _expect-cell("array::set cell: front overwritten\n", cs, 0, 42);
   _expect-cell("array::set cell: back overwritten\n", cs, 1, 99);
@@ -424,15 +423,14 @@ define _test-rule-and-folds() -> unit {
         add-int(acc, mul-int(add-int(i, 1), _item-code(*x)))
       });
     assert("array::fold-left-N\n", eq-int(total, 2010));
-    let seen = make-cell(lift {0});
+    let seen = make-cell(0);
     let _ on seen =
       for-N(xs, (_, i) => {
         mutate(seen, (n) => {
-          letbox-T n = n;
-          lift {add-int(n, add-int(i, 1))}
+          add-int(n, add-int(i, 1))
         })
       });
-    letbox-T count = extract(seen);
+    let count = extract(seen);
     assert("array::for-N\n", eq-int(count, 6))
   };
   let _ = xs;

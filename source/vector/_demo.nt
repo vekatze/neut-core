@@ -35,8 +35,8 @@ define _expect-access(label: &string, xs: &vector(int), index: int, expected: in
   match access@(xs, index) {
   | Left(_) =>
     panic(label)
-  | Right(actual) =>
-    assert(label, eq-int(*actual, expected))
+  | Right(found) =>
+    assert(label, eq-int(*found, expected))
   }
 }
 

@@ -48,9 +48,9 @@ define _expect-float(label: &string, parsed: ?float) -> unit {
   }
 }
 
-define _expect-string(label: &string, actual: string, expected: &string) -> unit {
-  pin actual = actual;
-  assert(label, eq-string(actual, expected))
+define _expect-string(label: &string, found: string, expected: &string) -> unit {
+  pin found = found;
+  assert(label, eq-string(found, expected))
 }
 
 define _expect-float-string(label: &string, parsed: ?float, expected: &string) -> unit {
@@ -64,14 +64,14 @@ define _expect-float-string(label: &string, parsed: ?float, expected: &string) -
 
 define _expect-float-finite-positive(
   label: &string,
-  actual: float-decimal,
+  found: float-decimal,
   expected-mantissa: int,
   expected-exponent: int,
 ) -> unit {
-  match actual {
-  | Float-Finite-Positive(actual-mantissa, actual-exponent) =>
-    assert(label, if eq-int(actual-mantissa, expected-mantissa) {
-      eq-int(actual-exponent, expected-exponent)
+  match found {
+  | Float-Finite-Positive(found-mantissa, found-exponent) =>
+    assert(label, if eq-int(found-mantissa, expected-mantissa) {
+      eq-int(found-exponent, expected-exponent)
     } else {
       False
     })
@@ -82,14 +82,14 @@ define _expect-float-finite-positive(
 
 define _expect-float-finite-negative(
   label: &string,
-  actual: float-decimal,
+  found: float-decimal,
   expected-mantissa: int,
   expected-exponent: int,
 ) -> unit {
-  match actual {
-  | Float-Finite-Negative(actual-mantissa, actual-exponent) =>
-    assert(label, if eq-int(actual-mantissa, expected-mantissa) {
-      eq-int(actual-exponent, expected-exponent)
+  match found {
+  | Float-Finite-Negative(found-mantissa, found-exponent) =>
+    assert(label, if eq-int(found-mantissa, expected-mantissa) {
+      eq-int(found-exponent, expected-exponent)
     } else {
       False
     })
@@ -98,8 +98,8 @@ define _expect-float-finite-negative(
   }
 }
 
-define _expect-float-infinity-positive(label: &string, actual: float-decimal) -> unit {
-  match actual {
+define _expect-float-infinity-positive(label: &string, found: float-decimal) -> unit {
+  match found {
   | Float-Infinity-Positive =>
     Unit
   | _ =>
@@ -107,8 +107,8 @@ define _expect-float-infinity-positive(label: &string, actual: float-decimal) ->
   }
 }
 
-define _expect-float-infinity-negative(label: &string, actual: float-decimal) -> unit {
-  match actual {
+define _expect-float-infinity-negative(label: &string, found: float-decimal) -> unit {
+  match found {
   | Float-Infinity-Negative =>
     Unit
   | _ =>
@@ -116,8 +116,8 @@ define _expect-float-infinity-negative(label: &string, actual: float-decimal) ->
   }
 }
 
-define _expect-float-nan(label: &string, actual: float-decimal) -> unit {
-  match actual {
+define _expect-float-nan(label: &string, found: float-decimal) -> unit {
+  match found {
   | Float-NaN =>
     Unit
   | _ =>

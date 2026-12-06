@@ -16,8 +16,8 @@ import {
 }
 
 nominal {
-  resource _rc-inner,
-  resource _weak-inner,
+  resource sync _rc-inner,
+  resource sync _weak-inner,
   data rc(_: type),
   data weak(_: type),
 }
@@ -70,7 +70,7 @@ inline _release(ptr: pointer) -> unit {
 
 // (strong-count, weak-count, elem-type, elem-value)
 // `weak-count` includes one implicit weak handle while `strong-count > 0`.
-resource _rc-inner {
+resource sync _rc-inner {
   (ptr: pointer, _: int) => {
     _release(ptr)
   },
@@ -81,7 +81,7 @@ resource _rc-inner {
   -1,
 }
 
-resource _weak-inner {
+resource sync _weak-inner {
   (ptr: pointer, _: int) => {
     _release-weak(ptr)
   },

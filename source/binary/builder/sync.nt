@@ -18,7 +18,6 @@ import {
     _append-string,
     _binary-builder,
   },
-  this::layer {axiom-T},
   this::rune {to-int32},
   this::string {string},
   this::sync.cell {cell, make-cell, mutate},
@@ -41,7 +40,7 @@ inline _to-cell-N(b: &binary-builder) -> &cell(_binary-builder) {
 
 inline _mutate(
   b: &binary-builder,
-  f: (^_binary-builder) -> ^_binary-builder,
+  f: (_binary-builder) -> _binary-builder,
 ) -> unit {
   mutate(_to-cell-N(b), f)
 }
@@ -49,18 +48,16 @@ inline _mutate(
 define make-binary-builder(size: int) -> binary-builder {
   _Binary-Builder-Sync-Ref(
     make-cell(
-      lift {
-        _Binary-Builder{
-          cursor := 0,
-          content := allocate(size),
-        }
+      _Binary-Builder{
+        cursor := 0,
+        content := allocate(size),
       },
     ),
   )
 }
 
 define extract(b: binary-builder) -> binary {
-  let _Binary-Builder{cursor, content} = axiom-T(this::sync.cell::extract(_to-cell(b)));
+  let _Binary-Builder{cursor, content} = this::sync.cell::extract(_to-cell(b));
   take(content, cursor)
 }
 

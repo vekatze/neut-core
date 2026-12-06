@@ -113,35 +113,35 @@ define _echoes-repeatedly(count: int) -> bool {
 
 define test-concurrent-runs() -> unit {
   let t1 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t2 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t3 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t4 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t5 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t6 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t7 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let t8 =
-    this::sync.thread::spawn(() => {
+    this::sync.thread::spawn(sync () => {
       _echoes-repeatedly(200)
     });
   let finished = all::[join(t1), join(t2), join(t3), join(t4), join(t5), join(t6), join(t7), join(t8)];

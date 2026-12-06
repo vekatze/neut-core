@@ -25,7 +25,7 @@ import {
 }
 
 nominal {
-  resource-actual _mvar,
+  resource actual sync _mvar,
 }
 
 data mvar(_: type) {
@@ -72,7 +72,7 @@ define _new<a>() -> mvar(a) {
 }
 
 // (flag, type, value, mutex, readable-cond, writable-cond)
-resource-actual _mvar {
+resource actual sync _mvar {
   (ptr: pointer, _: int) => {
     let ch = cast<pointer, &mvar(unit)>(ptr);
     let _MVar-Info{flag-ptr, value-ptr, mutex-ptr, readable-cond-ptr, writable-cond-ptr, type-ptr} = _get-info(ch);
@@ -109,20 +109,20 @@ resource-actual _mvar {
   -1,
 }
 
-inline make-mvar<a>() -> mvar(a) {
+inline make-mvar<actual a>() -> mvar(a) {
   _new<a>()
 }
 
-define send<a>(ch: &mvar(a), x: ^a) -> unit {
+define send<actual a>(ch: &mvar(a), x: a) -> unit {
   let _MVar-Info{flag-ptr, value-ptr, mutex-ptr, readable-cond-ptr, writable-cond-ptr} = _get-info(ch);
   thread-mutex-lock(mutex-ptr);
-  define go(x: ^a) -> unit {
+  define go(x: a) -> unit {
     let flag = load-int(flag-ptr);
     if eq-int(flag, 1) {
       thread-cond-wait(writable-cond-ptr, mutex-ptr);
       go(x)
     } else {
-      store-int(cast<^a, int>(x), value-ptr);
+      store-int(cast<a, int>(x), value-ptr);
       store-int(1, flag-ptr);
       thread-cond-signal(readable-cond-ptr)
     }
@@ -131,16 +131,16 @@ define send<a>(ch: &mvar(a), x: ^a) -> unit {
   thread-mutex-unlock(mutex-ptr);
 }
 
-define receive<a>(ch: &mvar(a)) -> ^a {
+define receive<actual a>(ch: &mvar(a)) -> a {
   let _MVar-Info{flag-ptr, value-ptr, mutex-ptr, readable-cond-ptr, writable-cond-ptr} = _get-info(ch);
   thread-mutex-lock(mutex-ptr);
-  define go() -> ^a {
+  define go() -> a {
     let flag = load-int(flag-ptr);
     if eq-int(flag, 0) {
       thread-cond-wait(readable-cond-ptr, mutex-ptr);
       go()
     } else {
-      let result: ^a = cast<int, ^a>(load-int(value-ptr));
+      let result: a = cast<int, a>(load-int(value-ptr));
       store-int(0, flag-ptr);
       thread-cond-signal(writable-cond-ptr);
       result

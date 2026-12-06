@@ -1,21 +1,43 @@
 import {
+  this::binary,
   this::bool,
   this::c-size {to-c-size},
-  this::layer {axiom-T},
+  this::debug {panic},
   this::memory {malloc},
   this::memory.unsafe {free, load-int, store-int},
   this::pair {Pair, pair},
   this::pointer {is-null-pointer, shift},
+  this::string,
   this::unit {Unit, unit},
   this::unsafe {cast-inline},
   this::word,
 }
 
 constant _cell-size: int {
-  mul-int(2, this::word::size)
+  mul-int(3, this::word::size)
 }
 
-resource-actual _cell {
+inline _get-state-pointer(ch: pointer) -> pointer {
+  shift(ch, mul-int(2, this::word::size))
+}
+
+inline _ensure-readable(ch: pointer) -> unit {
+  if lt-int(load-int(_get-state-pointer(ch)), 0) {
+    panic("core.cell: the cell is read while it is being modified\n")
+  } else {
+    Unit
+  }
+}
+
+inline _ensure-free(ch: pointer) -> unit {
+  if eq-int(load-int(_get-state-pointer(ch)), 0) {
+    Unit
+  } else {
+    panic("core.cell: the cell is modified while it is being used\n")
+  }
+}
+
+resource actual _cell {
   (ch: pointer, flag: int) => {
     let a = load-int(shift(ch, this::word::size));
     magic call-type(a, 0, load-int(ch), add-int(0, 1));
@@ -26,10 +48,10 @@ resource-actual _cell {
     }
   },
   (ch: pointer, dest: pointer) => {
+    _ensure-readable(ch);
     let u = this::word::size;
     unpack-type a = cast-inline<int, type>(load-int(shift(ch, u)));
     let val: &a = cast-inline<int, &a>(load-int(ch));
-    let u = this::word::size;
     let ptr =
       if is-null-pointer(dest) {
         malloc(to-c-size(_cell-size))
@@ -38,6 +60,7 @@ resource-actual _cell {
       };
     store-int(cast-inline<a, int>(*val), ptr);
     store-int(cast-inline<type, int>(pack-type {a}), shift(ptr, u));
+    store-int(0, _get-state-pointer(ptr));
     ptr
   },
   _cell-size,
@@ -47,45 +70,52 @@ data cell(_: type) {
 | _Cell(_cell)
 }
 
-inline make-cell<a>(initial-value: ^a) -> cell(a) {
-  let u = this::word::size;
+inline make-cell<actual a>(initial-value: a) -> cell(a) {
   let ptr = malloc(to-c-size(_cell-size));
-  store-int(cast-inline<a, int>(axiom-T(initial-value)), ptr);
-  store-int(cast-inline<type, int>(pack-type {a}), shift(ptr, u));
+  store-int(cast-inline<a, int>(initial-value), ptr);
+  store-int(cast-inline<type, int>(pack-type {a}), shift(ptr, this::word::size));
+  store-int(0, _get-state-pointer(ptr));
   _Cell(magic cast(pointer, _cell, ptr))
 }
 
-inline modify<a, b>(r: &cell(a), f: (^a) -> pair(^a, b)) -> b {
+inline modify<actual a, b>(r: &cell(a), f: (a) -> pair(a, b)) -> b {
   let r = cast-inline<&cell(a), pointer>(r);
-  let orig-val = cast-inline<int, ^a>(load-int(r));
+  _ensure-free(r);
+  store-int(-1, _get-state-pointer(r));
+  let orig-val = cast-inline<int, a>(load-int(r));
   let Pair(new-val, result) = f(orig-val);
-  store-int(cast-inline<^a, int>(new-val), r);
+  store-int(cast-inline<a, int>(new-val), r);
+  store-int(0, _get-state-pointer(r));
   result
 }
 
-inline mutate<a>(r: &cell(a), f: (^a) -> ^a) -> unit {
+inline mutate<actual a>(r: &cell(a), f: (a) -> a) -> unit {
   modify(r, (x) => {
     Pair(f(x), Unit)
   })
 }
 
-inline borrow<a, b>(r: &cell(a), f: (&a) -> ^b) -> b {
+inline borrow<actual a, b>(r: &cell(a), f: (&a) -> ^b) -> b {
   let r = cast-inline<&cell(a), pointer>(r);
+  _ensure-readable(r);
+  let state-ptr = _get-state-pointer(r);
+  store-int(add-int(load-int(state-ptr), 1), state-ptr);
   let orig-val = cast-inline<int, &a>(load-int(r));
   letbox-T result = f(orig-val);
+  store-int(sub-int(load-int(state-ptr), 1), state-ptr);
   result
 }
 
-inline clone<a>(r: &cell(a)) -> a {
+inline clone<actual a>(r: &cell(a)) -> a {
   borrow(r, (v) => {
     box v {v}
   })
 }
 
-inline extract<a>(c: cell(a)) -> ^a {
+inline extract<actual a>(c: cell(a)) -> a {
   letbox-T result on c = {
     let r = cast-inline<&cell(a), pointer>(c);
-    cast-inline<int, ^^a>(load-int(r))
+    cast-inline<int, ^a>(load-int(r))
   };
   free(cast-inline<cell(a), pointer>(c));
   result

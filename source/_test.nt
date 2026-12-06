@@ -28,7 +28,6 @@ import {
   this::int.io {print-int-line},
   this::int.parse {parse-hex, parse-int},
   this::int.show {show-int, show-int64},
-  this::layer {axiom-T},
   this::list {Cons, List, Nil, length, list},
   this::list.meta,
   this::pair {Pair, pair},
@@ -183,12 +182,12 @@ define use-text(t: text) -> unit {
 }
 
 define with-cell(i: int) -> int {
-  let c = this::cell::make-cell(lift {i});
+  let c = this::cell::make-cell(i);
   let _ on c =
     this::cell::mutate(c, (x) => {
-      lift {add-int(axiom-T(x), 1)}
+      add-int(x, 1)
     });
-  axiom-T(this::cell::extract(c))
+  this::cell::extract(c)
 }
 
 template sample<a>() -> int {
@@ -260,7 +259,7 @@ define zen() -> unit {
   let _ = mv;
   let _ = mv;
   let _ on !mv = {
-    send(mv, lift {*"test"});
+    send(mv, *"test");
     pin v = receive(mv);
     vet::(v);
   };
@@ -269,8 +268,8 @@ define zen() -> unit {
   pin count = get-cpu-count();
   vet::(count);
   pin result =
-    for-each-parallel(get-cpu-count(), Vector::[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], (x) => {
-      lift {add-int(x, 10)}
+    for-each-parallel(get-cpu-count(), Vector::[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], sync (x) => {
+      add-int(x, 10)
     });
   vet::(result);
   pin xs = this::vector::range(1, 10);
@@ -466,8 +465,8 @@ define test-int64() -> unit {
   print-line(s4)
 }
 
-define _expect-int(label: &string, actual: ?int, expected: int) -> unit {
-  match actual {
+define _expect-int(label: &string, found: ?int, expected: int) -> unit {
+  match found {
   | Right(v) =>
     assert(label, eq-int(v, expected))
   | Left(_) =>
@@ -475,8 +474,8 @@ define _expect-int(label: &string, actual: ?int, expected: int) -> unit {
   }
 }
 
-define _expect-no-int(label: &string, actual: ?int) -> unit {
-  match actual {
+define _expect-no-int(label: &string, found: ?int) -> unit {
+  match found {
   | Right(_) =>
     assert(label, False)
   | Left(_) =>
@@ -484,9 +483,9 @@ define _expect-no-int(label: &string, actual: ?int) -> unit {
   }
 }
 
-define _expect-string(label: &string, actual: string, expected: &string) -> unit {
-  pin actual = actual;
-  assert(label, eq-string(actual, expected))
+define _expect-string(label: &string, found: string, expected: &string) -> unit {
+  pin found = found;
+  assert(label, eq-string(found, expected))
 }
 
 define test-int-parse-range() -> unit {

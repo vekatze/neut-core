@@ -18,7 +18,7 @@ inline _get-pointer-size-from-capacity(capacity: int) -> c-size {
 }
 
 // internal representation: (current-size, capacity, descriptor, byte-0, byte-1, ..., byte-n)
-resource-actual _buffer-internal {
+resource actual _buffer-internal {
   (x: pointer, _: int) => {
     free(x)
   },

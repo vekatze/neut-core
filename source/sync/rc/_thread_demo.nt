@@ -23,11 +23,11 @@ define zen() -> unit {
   let thread-value-2 = value;
   letbox-T weak on value = downgrade(value);
   let t1 =
-    spawn(() => {
+    spawn(sync () => {
       print-in-thread(thread-value-1)
     });
   let t2 =
-    spawn(() => {
+    spawn(sync () => {
       print-in-thread(thread-value-2)
     });
   join(t1);

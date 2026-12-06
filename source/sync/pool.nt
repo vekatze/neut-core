@@ -1,115 +1,195 @@
 import {
+  this::bool,
+  this::c-size {from-c-size, to-c-size},
   this::control {discard, grow, loop},
   this::int {max-int},
-  this::layer {axiom-K, axiom-T},
-  this::pair {Pair, meta-pair-in},
-  this::sync.cell {cell, make-cell, mutate},
+  this::memory {malloc},
+  this::memory.unsafe {free, load-int, store-int},
+  this::pointer {null-pointer, shift},
+  this::sync._posix {
+    THREAD_COND_SIZE,
+    THREAD_MUTEX_SIZE,
+    thread-cond-destroy,
+    thread-cond-init,
+    thread-cond-signal,
+    thread-cond-wait,
+    thread-mutex-destroy,
+    thread-mutex-init,
+    thread-mutex-lock,
+    thread-mutex-unlock,
+  },
   this::sync.channel {channel, make-channel, receive, send},
-  this::sync.mvar {make-mvar, mvar},
   this::sync.thread {join, spawn, thread},
   this::unit {Unit, unit},
   this::unsafe {cast},
-  this::vector {for, for-each, meta-vector-in, meta-vector-out, push-back, vector},
+  this::vector {for, for-each, push-back, vector},
+  this::word,
 }
 
-data _message(a) {
+data _message {
 | _Stop
-| _Run(work: () -> ^a, result-channel: &mvar(a))
+| _Run(work: pointer)
 }
 
-data job(a) {
-| _Job(result-chan: &mvar(a))
-}
-
-data pool(a: type) {
+data pool {
 | _Pool(
     workers: vector(thread(unit)),
-    message-channel: channel(_message(a)),
-    result-channels-cell: cell(vector(&mvar(a))),
+    message-channel: channel(_message),
   )
 }
 
-define _close-pool<a>(k: pool(a)) -> unit {
-  let _Pool{workers, message-channel, result-channels-cell} = k;
+nominal {
+  resource sync _job-inner,
+}
+
+data job(_: type) {
+| _Job(_job-inner)
+}
+
+inline _get-type-ptr(slot: pointer) -> pointer {
+  shift(slot, this::word::size)
+}
+
+inline _get-flag-ptr(slot: pointer) -> pointer {
+  shift(slot, mul-int(2, this::word::size))
+}
+
+inline _get-mutex-ptr(slot: pointer) -> pointer {
+  shift(slot, mul-int(3, this::word::size))
+}
+
+inline _get-cond-ptr(slot: pointer) -> pointer {
+  shift(_get-mutex-ptr(slot), from-c-size(THREAD_MUTEX_SIZE))
+}
+
+define _make-slot<a>() -> pointer {
+  let u = this::word::size;
+  let size = add-int(mul-int(3, u), add-int(from-c-size(THREAD_MUTEX_SIZE), from-c-size(THREAD_COND_SIZE)));
+  let slot = malloc(to-c-size(size));
+  store-int(cast<type, int>(pack-type {a}), _get-type-ptr(slot));
+  store-int(0, _get-flag-ptr(slot));
+  let _ = thread-mutex-init(_get-mutex-ptr(slot));
+  thread-cond-init(_get-cond-ptr(slot));
+  slot
+}
+
+define _fill-slot<a>(slot: pointer, value: a) -> unit {
+  let mutex-ptr = _get-mutex-ptr(slot);
+  thread-mutex-lock(mutex-ptr);
+  store-int(cast<a, int>(value), slot);
+  store-int(1, _get-flag-ptr(slot));
+  thread-cond-signal(_get-cond-ptr(slot));
+  thread-mutex-unlock(mutex-ptr)
+}
+
+define _wait-slot(slot: pointer) -> unit {
+  let mutex-ptr = _get-mutex-ptr(slot);
+  thread-mutex-lock(mutex-ptr);
+  define go() -> unit {
+    if eq-int(load-int(_get-flag-ptr(slot)), 0) {
+      thread-cond-wait(_get-cond-ptr(slot), mutex-ptr);
+      go()
+    } else {
+      Unit
+    }
+  };
+  go();
+  thread-mutex-unlock(mutex-ptr)
+}
+
+define _free-slot(slot: pointer) -> unit {
+  thread-cond-destroy(_get-cond-ptr(slot));
+  thread-mutex-destroy(_get-mutex-ptr(slot));
+  free(slot)
+}
+
+resource sync _job-inner {
+  (slot: pointer, _: int) => {
+    _wait-slot(slot);
+    let a = load-int(_get-type-ptr(slot));
+    magic call-type(a, 0, load-int(slot), add-int(0, 1));
+    _free-slot(slot)
+  },
+  (slot: pointer, _: pointer) => {
+    _wait-slot(slot);
+    unpack-type a = cast<int, type>(load-int(_get-type-ptr(slot)));
+    let value: a = magic call-type(pack-type {a}, 1, load-int(slot), null-pointer);
+    let new-slot = _make-slot<a>();
+    _fill-slot(new-slot, value);
+    new-slot
+  },
+  -1,
+}
+
+define _work(message-channel: &channel(_message)) -> unit {
+  match receive(message-channel) {
+  | _Stop =>
+    Unit
+  | _Run(work) =>
+    let work = cast<pointer, sync () -> unit>(work);
+    work();
+    _work(message-channel)
+  }
+}
+
+define _make-pool(size: int) -> pool {
+  let message-channel = cast<channel(_message), &channel(_message)>(make-channel());
+  let workers =
+    grow(this::vector::make(8), max-int(size, 1), (acc, _) => {
+      push-back(acc, spawn(sync () => {_work(message-channel)}))
+    });
+  _Pool{workers, message-channel := cast<&channel(_message), channel(_message)>(message-channel)}
+}
+
+define _close-pool(p: pool) -> unit {
+  let _Pool{workers, message-channel} = p;
   let size on workers = this::vector::length(workers);
   let _ on message-channel =
     loop(size, (_) => {
-      send(message-channel, box {_Stop})
+      send(message-channel, _Stop)
     });
   for(workers, (worker, _) => {
-    join(worker);
+    join(worker)
   });
-  let result-channels = axiom-T(this::sync.cell::extract(result-channels-cell));
-  for(result-channels, (ch, _) => {
-    let _ = cast<&mvar(a), mvar(a)>(ch);
-    Unit
-  });
-  discard(message-channel);
-  Unit
+  discard(message-channel)
 }
 
-define _setup-workers<a>(message-channel: &channel(_message(a)), size: int) -> vector(thread(unit)) {
-  grow(this::vector::make(8), max-int(size, 1), (acc, _) => {
-    define worker() -> unit {
-      let v = axiom-T(receive(message-channel));
-      match v {
-      | _Stop =>
-        Unit
-      | _Run(f, chan) =>
-        let result = f();
-        this::sync.mvar::send(chan, result);
-        worker();
-      }
+inline with-pool<actual b>(size: int, f: (p: &pool) -> b) -> b {
+  let p = _make-pool(size);
+  let result on p = f(p);
+  _close-pool(p);
+  result
+}
+
+define submit<a>(p: &pool, f: sync () -> a) -> job(a) {
+  tie _Pool{message-channel} = p;
+  let slot = _make-slot<a>();
+  let work =
+    sync () => {
+      _fill-slot(slot, f())
     };
-    push-back(acc, spawn(worker))
-  })
+  send(message-channel, _Run(cast<sync () -> unit, pointer>(work)));
+  _Job(cast<pointer, _job-inner>(slot))
 }
 
-inline with-pool<a, b, e>(size: int, env: e, f: (p: &pool(a), env: ^e) -> ^b) -> b {
-  let message-channel = cast<channel(_message(a)), &channel(_message(a))>(make-channel());
-  let result-channels-cell = make-cell(box {this::vector::make(8)});
-  let workers = _setup-workers(message-channel, size);
-  let message-channel = cast<&channel(_message(a)), channel(_message(a))>(message-channel);
-  let p = _Pool{workers, message-channel, result-channels-cell};
-  let p = cast<pool(a), &pool(a)>(p);
-  let result = f(p, cast<e, ^e>(env));
-  _close-pool(cast<&pool(a), pool(a)>(p));
-  axiom-T(result)
+define await<a>(j: job(a)) -> a {
+  let slot = cast<job(a), pointer>(j);
+  _wait-slot(slot);
+  let value = cast<int, a>(load-int(slot));
+  _free-slot(slot);
+  value
 }
 
-define submit<a>(k: &pool(a), f: () -> ^a) -> job(a) {
-  tie _Pool{message-channel, result-channels-cell} = k;
-  let result-chan = cast<mvar(a), &mvar(a)>(make-mvar<a>());
-  mutate(result-channels-cell, (result-channels) => {
-    box {
-      letbox result-channels = result-channels;
-      letbox result-chan = cast<&mvar(a), ^&mvar(a)>(result-chan);
-      push-back(result-channels, result-chan)
-    }
-  });
-  let message = cast<_message(a), ^_message(a)>(_Run(f, result-chan));
-  send(message-channel, message);
-  _Job(result-chan)
-}
-
-define await<a>(i: job(a)) -> ^a {
-  let _Job(result-chan) = i;
-  this::sync.mvar::receive(result-chan)
-}
-
-inline for-each-parallel<a, b>(worker-num: int, xs: vector(a), f: (a) -> b) -> vector(b) {
-  with-pool(worker-num, Pair(xs, f), (p, env) => {
-    let Pair(xs, f) = meta-pair-in(env);
-    let jobs =
-      for-each(meta-vector-in(xs), (x, _) => {
-        submit(p, () => {
-          axiom-K(f, x)
-        })
-      });
-    let xs =
-      for-each(jobs, (job, _) => {
-        await(job)
-      });
-    meta-vector-out(xs)
-  })
+inline for-each-parallel<sync a, b>(worker-num: int, xs: vector(a), f: sync (a) -> b) -> vector(b) {
+  let p = cast<pool, &pool>(_make-pool(worker-num));
+  let jobs =
+    for-each(xs, (x, _) => {
+      submit(p, sync () => {f(x)})
+    });
+  let ys =
+    for-each(jobs, (j, _) => {
+      await(j)
+    });
+  _close-pool(cast<&pool, pool>(p));
+  ys
 }

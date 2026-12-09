@@ -378,7 +378,7 @@ define-meta tdm-add-one(x: 'int) -> 'int {
   }
 }
 
-define-meta tdm-memo(x: 'int) -> 'int {
+define-meta tdm-memo(!x: 'int) -> 'int {
   quote {
     template dup<a>(y: a) -> a {
       y
@@ -403,7 +403,7 @@ define-meta tdm-knot(x: 'int) -> 'int {
   }
 }
 
-define-meta tdm-hc(c: 'int) -> 'int {
+define-meta tdm-hc(!c: 'int) -> 'int {
   quote {
     template go<a>(tag: a) -> int {
       let _ = tag;

@@ -47,7 +47,7 @@ nominal {
   template eq-data<a>(x: &a, y: &a) -> bool,
 }
 
-define-meta _equal-array<a>(xs: '&array(a), ys: '&array(a)) -> 'bool {
+define-meta _equal-array<a>(!xs: '&array(a), !ys: '&array(a)) -> 'bool {
   quote {
     let len-x = this::array::length(unquote {xs});
     let len-y = this::array::length(unquote {ys});
@@ -73,7 +73,7 @@ define-meta _equal-array<a>(xs: '&array(a), ys: '&array(a)) -> 'bool {
   }
 }
 
-define-meta _equal-vector<a>(xs: '&vector(a), ys: '&vector(a)) -> 'bool {
+define-meta _equal-vector<a>(!xs: '&vector(a), !ys: '&vector(a)) -> 'bool {
   quote {
     let len-x = this::vector::length(unquote {xs});
     let len-y = this::vector::length(unquote {ys});
@@ -93,8 +93,8 @@ define-meta _equal-vector<a>(xs: '&vector(a), ys: '&vector(a)) -> 'bool {
 
 define-meta _eq-data-adt-fields<a>(
   field-cursors: list(pair(field, int)),
-  x: '&a,
-  y: '&a,
+  !x: '&a,
+  !y: '&a,
 ) -> 'bool {
   match field-cursors {
   | Nil =>

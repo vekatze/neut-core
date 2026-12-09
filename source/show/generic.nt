@@ -121,7 +121,7 @@ define _nested-comma-seq(prefix: doc, body: doc, suffix: doc) -> doc {
   ]
 }
 
-define-meta _array-doc<a>(xs: '&array(a), enable-ansi: 'bool) -> 'doc {
+define-meta _array-doc<a>(!xs: '&array(a), !enable-ansi: 'bool) -> 'doc {
   quote {
     let prefix = join::[_constructor-doc("Array", unquote {enable-ansi}), atom-N("[")];
     let suffix = atom-N("]");
@@ -151,7 +151,7 @@ define-meta _array-doc<a>(xs: '&array(a), enable-ansi: 'bool) -> 'doc {
   }
 }
 
-define-meta _vector-doc<a>(xs: '&vector(a), enable-ansi: 'bool) -> 'doc {
+define-meta _vector-doc<a>(!xs: '&vector(a), !enable-ansi: 'bool) -> 'doc {
   quote {
     let prefix = join::[_constructor-doc("Vector", unquote {enable-ansi}), atom-N("[")];
     let suffix = atom-N("]");
@@ -191,8 +191,8 @@ define-meta _constructor-arg-doc<a>(
 
 define-meta _constructor-args-doc<a>(
   field-cursors: list(pair(field, int)),
-  x: '&a,
-  enable-ansi: 'bool,
+  !x: '&a,
+  !enable-ansi: 'bool,
 ) -> 'doc {
   match field-cursors {
   | Nil =>
@@ -212,7 +212,7 @@ define-meta _algebraic-constructor-doc<a>(
   !cons: constructor,
   start: int,
   x: '&a,
-  enable-ansi: 'bool,
+  !enable-ansi: 'bool,
 ) -> 'doc {
   let cons-name = constructor-name(cons);
   let is-const-like = constructor-is-const-like(cons);
